@@ -5,10 +5,9 @@
 
 // This tool publishes the packages found in the specified directory.  Fails if any package fails to publish all packages it can.
 // Requires '--isRealRun' passed in to actually publish, else it does a dry run
-// Use '--stage' to submit the packages with `npm stage publish` (requires npm >= 11.15.0) instead of `npm publish`.
 // Packages are published in ascending version order per package so the 'latest' tag ends on the newest release.
 // Usage:
-// publishPackages.js --packages <directoryToSearchForPackages> [--isRealRun] [--stage]
+// publishPackages.js --packages <directoryToSearchForPackages> [--isRealRun]
 // Example:
 //    node ./tools/packages/publishPackages.js --packages ./packageOut
 
@@ -120,7 +119,7 @@ function sortByNameAndVersion(packagePaths) {
   return infos.map((info) => info.pkgPath);
 }
 
-async function publishPackages(searchDirectory, isPublic, isRealRun, isStage) {
+async function publishPackages(searchDirectory, isPublic, isRealRun) {
   const allPackageJsons = await readdirp.promise(searchDirectory, {
     fileFilter: "package.json", 
     directoryFilter: ["!docs", "!node_modules", "!tools", "!.vscode", "!cmaps", "!packageOut", "!Deprecated", "!test"],
@@ -130,7 +129,7 @@ async function publishPackages(searchDirectory, isPublic, isRealRun, isStage) {
   const filteredPackages = sortByNameAndVersion(await applyBlackList(allPackages, isPublic));
   console.log(JSON.stringify(filteredPackages));
 
-  const publishCommands = filteredPackages.map((pkg) => `npm ${isStage? "stage publish": "publish"} ${pkg} --tag ${pkg.includes("-dev")? "beta": "latest"} --access public ${isRealRun? "":"--dry-run"}`);
+  const publishCommands = filteredPackages.map((pkg) => `npm publish ${pkg} --tag ${pkg.includes("-dev")? "beta": "latest"} --access public ${isRealRun? "":"--dry-run"}`);
   console.log(JSON.stringify(publishCommands));
   let hadFailures = false;
   publishCommands.forEach((command) => {
@@ -152,4 +151,4 @@ async function publishPackages(searchDirectory, isPublic, isRealRun, isStage) {
 }
 
 
-publishPackages(argv.packages, undefined !== argv.public, undefined !== argv.isRealRun, undefined !== argv.stage);
+publishPackages(argv.packages, undefined !== argv.public, undefined !== argv.isRealRun);
