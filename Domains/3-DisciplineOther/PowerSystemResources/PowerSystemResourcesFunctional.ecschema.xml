@@ -3,9 +3,10 @@
 |  * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
 |  * See LICENSE.md in the project root for license terms and full copyright notice.
 ======================================================================================= -->
-<ECSchema xmlns="http://www.bentley.com/schemas/Bentley.ECXML.3.2" schemaName="PowerSystemResourcesFunctional" version="01.00.02" alias="psrf" displayLabel="PowerSystemResourcesFunctional" description="Base schema for the PowerSystemResources domain.">
+<ECSchema xmlns="http://www.bentley.com/schemas/Bentley.ECXML.3.2" schemaName="PowerSystemResourcesFunctional" version="02.00.00" alias="psrf" displayLabel="PowerSystemResourcesFunctional" description="Base schema for the PowerSystemResources domain.">
   <ECSchemaReference name="BisCore" version="01.00.25" alias="bis" />
   <ECSchemaReference name="Functional" version="01.00.04" alias="func" />
+  <ECSchemaReference name="PowerSystemResourcesPhysical" version="02.00.00" alias="psrp" />
   <ECSchemaReference name="BisCustomAttributes" version="01.00.00" alias="bisCA" />
   <ECSchemaReference name="CoreCustomAttributes" version="01.00.04" alias="CoreCA" />
   <ECCustomAttributes>
@@ -16,42 +17,59 @@
       <Value>DisciplinePhysical</Value>
     </SchemaLayerInfo>
   </ECCustomAttributes>
-  <ECEntityClass typeName="EquipmentFunctional" displayLabel="Electrical Functional Element" description="An EquipmentFunctional models functionality of an Electrical Equipment that will either be fulfilled by a physical Entity (when the equipment is placed in a 3D Physical Model) or will be represented by one or more Electrical Symbols (when the equipment is placed in 2D Drawing Model, such as a Schematic Diagram, Single Line Diagram, etc.). It represents the primary element of an Electrical equipment. All non-graphical properties of the equipment are expected to be stored with an EquipmentFunctional, or its ElectricalFunctionalType." modifier="Abstract">
+  <ECEntityClass typeName="CommonFunctional" displayLabel="Common Functional Element" description="Common base class for Functional elements that model the functionality of an Electrical element, either fulfilled by a physical Entity (when placed in a 3D Physical Model) or represented by one or more Electrical Symbols (when placed in a 2D Drawing Model). All non-graphical properties of the element are expected to be stored with the Functional element, or its ElectricalFunctionalType." modifier="Abstract">
     <BaseClass>func:FunctionalComponentElement</BaseClass>
     <ECProperty propertyName="CodeValue" displayLabel="Device Id"   typeName="string" />
     <ECProperty propertyName="DeviceTag" displayLabel="Device Tag"   typeName="string" />
+  </ECEntityClass>
+  <ECEntityClass typeName="EquipmentFunctional" displayLabel="Electrical Functional Element" description="An EquipmentFunctional models functionality of an Electrical Equipment that will either be fulfilled by a physical Entity (when the equipment is placed in a 3D Physical Model) or will be represented by one or more Electrical Symbols (when the equipment is placed in 2D Drawing Model, such as a Schematic Diagram, Single Line Diagram, etc.). It represents the primary element of an Electrical equipment. All non-graphical properties of the equipment are expected to be stored with an EquipmentFunctional, or its ElectricalFunctionalType." modifier="Abstract">
+    <BaseClass>CommonFunctional</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="StructureFunctional" displayLabel="Structure Functional Element" description="A Structure Functional models functionality of an Electrical Structure that will either be fulfilled by a physical Entity (when the Structure is placed in a 3D Physical Model) or will be represented by one or more Electrical Symbols (when the Structure is placed in 2D Drawing Model, such as a Schematic Diagram, Single Line Diagram, etc.). It represents the primary element of an Electrical Structure. All non-graphical properties of the Structure are expected to be stored with an StructureFunctional, or its ElectricalFunctionalType." modifier="Abstract">
-    <BaseClass>func:FunctionalComponentElement</BaseClass>
-    <ECProperty propertyName="CodeValue" displayLabel="Device Id"   typeName="string" />
-    <ECProperty propertyName="DeviceTag" displayLabel="Device Tag"   typeName="string" />
+    <BaseClass>CommonFunctional</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="FoundationFunctional" displayLabel="Foundation Functional Element" description="An Foundation Functional models functionality of an Electrical Foundation that will either be fulfilled by a physical Entity (when the Foundation is placed in a 3D Physical Model) or will be represented by one or more Electrical Symbols (when the Foundation is placed in 2D Drawing Model, such as a Schematic Diagram, Single Line Diagram, etc.). It represents the primary element of an Electrical Foundation. All non-graphical properties of the Foundation are expected to be stored with an FoundationFunctional, or its ElectricalFunctionalType." modifier="Abstract">
-    <BaseClass>func:FunctionalComponentElement</BaseClass>
-    <ECProperty propertyName="CodeValue" displayLabel="Device Id"   typeName="string" />
-    <ECProperty propertyName="DeviceTag" displayLabel="Device Tag"   typeName="string" />
+    <BaseClass>CommonFunctional</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="WorkOrderAspect" displayLabel="Work Order Aspect" description="Contains properties of an Work Order Aspect." modifier="None">
     <BaseClass>bis:ElementMultiAspect</BaseClass>
   </ECEntityClass>
   <ECRelationshipClass typeName="ElementOwnsMultiWorkOrderAspect" strength="embedding" modifier="None">
     <BaseClass>bis:ElementOwnsMultiAspects</BaseClass>
-    <!-- @see ElementMultiAspect.Element ECNavigationProperty -->
     <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="true">
-      <Class class="bis:Element"/>
+      <Class class="CommonFunctional"/>
     </Source>
     <Target multiplicity="(0..*)" roleLabel="is owned by" polymorphic="true">
       <Class class="WorkOrderAspect"/>
     </Target>
   </ECRelationshipClass>
-  <ECEntityClass typeName="EquipmentFunctionalAspect" displayLabel="Equipment Functional Aspect" description="Contains properties of an Functional Equipment Aspect." modifier="Abstract">
+  <ECRelationshipClass typeName="CommonPhysicalFulfillsFunction" strength="referencing" modifier="None" description="Relates func:FunctionalElement instances (which model a required function) to the bis:PhysicalElement instances that model the physical Entity that fulfills the function." >
+    <BaseClass>func:PhysicalElementFulfillsFunction</BaseClass>
+    <Source multiplicity="(0..*)" roleLabel="fulfills" polymorphic="true">
+      <Class class="psrp:CommonPhysical"/>
+    </Source>
+    <Target multiplicity="(0..*)" roleLabel="is fulfilled by" polymorphic="true">
+      <Class class="CommonFunctional"/>
+    </Target>
+  </ECRelationshipClass>
+
+  <ECEntityClass typeName="CommonFunctionalAspect" displayLabel="Common Functional Aspect" description="Contains properties of an Functional Aspect." modifier="Abstract">
     <BaseClass>bis:ElementUniqueAspect</BaseClass>
+    <ECProperty propertyName="IsUsingSharedDeviceId" displayLabel="Is Using Shared Device Id"   typeName="boolean" />
+    <ECProperty propertyName="DesignWorkOrderNumber" displayLabel="Design Work Order Number"   typeName="string" />
+    <ECProperty propertyName="Location" displayLabel="Location"   typeName="string" />
+    <ECProperty propertyName="Installation" displayLabel="Installation"   typeName="string" />
+    <ECProperty propertyName="BOMDocumentVersion" displayLabel="BOM Document Version"   typeName="string" />
+    <ECProperty propertyName="DesignRevisionNumber" displayLabel="Design Revision Number"   typeName="string" />
+  </ECEntityClass>
+  <ECEntityClass typeName="EquipmentFunctionalAspect" displayLabel="Equipment Functional Aspect" description="Contains properties of an Functional Equipment Aspect." modifier="Abstract">
+    <BaseClass>CommonFunctionalAspect</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="StructureFunctionalAspect" displayLabel="Structure Functional Aspect" description="Contains properties of an Functional Equipment Aspect." modifier="Abstract">
-    <BaseClass>bis:ElementUniqueAspect</BaseClass>
+    <BaseClass>CommonFunctionalAspect</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="FoundationFunctionalAspect" displayLabel="Foundation Functional Aspect" description="Contains properties of an Functional Equipment Aspect." modifier="Abstract">
-    <BaseClass>bis:ElementUniqueAspect</BaseClass>
+    <BaseClass>CommonFunctionalAspect</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="ElectricalTerminal" displayLabel="Electrical Terminal" description="An ElectricalTerminal Element is a functional element owned by an EquipmentFunctional. It represents a location (or anchor) on the ElectricalFunctionalElement to which a connection to one or more ElectricalTerminals of other ElectricalFunctionalElements. An ElectricalTerminal Element is represented graphically by ElectricalGraphicsPoint2d Elements (in a Drawing Model) or TBD... by ElectricalGraphicPoint3dElements (in a Physical Model)." modifier="None">
     <BaseClass>func:FunctionalComponentElement</BaseClass>
@@ -62,6 +80,15 @@
   <ECEntityClass typeName="ACLineSegment" displayLabel="AC Line Segment" description="" modifier="None">
     <BaseClass>EquipmentFunctional</BaseClass>
   </ECEntityClass>
+  <ECRelationshipClass typeName="CableSectionAssemblyFulfillsACLineSegment" description="Relates an ACLineSegment (which models the required function) to the psrp:CableSectionAssembly instances that model the physical cable section fulfilling that function." modifier="None" strength="Referencing" strengthDirection="Forward">
+    <BaseClass>func:PhysicalElementFulfillsFunction</BaseClass>
+    <Source polymorphic="true" roleLabel="fulfills" multiplicity="(0..*)" abstractConstraint="psrp:CableSectionAssembly">
+      <Class class="psrp:CableSectionAssembly" />
+    </Source>
+    <Target polymorphic="true" roleLabel="is fulfilled by" multiplicity="(0..*)" abstractConstraint="ACLineSegment">
+      <Class class="ACLineSegment" />
+    </Target>
+  </ECRelationshipClass>
   <ECRelationshipClass typeName="EquipmentFunctionalOwnsElectricalTerminal" description="" modifier="None" strength="Embedding" strengthDirection="Forward">
     <BaseClass>bis:ElementOwnsChildElements</BaseClass>
     <Source polymorphic="true" roleLabel="owns" multiplicity="(1..1)" abstractConstraint="EquipmentFunctional">
@@ -123,7 +150,7 @@
   <ECEntityClass typeName="OverheadStructureFunctional" displayLabel="Overhead Structure" modifier="None">
     <BaseClass>StructureFunctional</BaseClass>
   </ECEntityClass>
-  <ECEntityClass typeName="CableSupportsFunctional" displayLabel="Cable Supports" modifier="None">
+  <ECEntityClass typeName="CableSupportFunctional" displayLabel="Cable Support" modifier="None">
     <BaseClass>StructureFunctional</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="CableFunctional" displayLabel="Cable" modifier="None">
@@ -180,7 +207,7 @@
   <ECEntityClass typeName="SeriesCompensatorFunctional" displayLabel="Series Compensator" description="A Series Compensator is a series capacitor or reactor or an AC transmission line without charging susceptance.  It is a two terminal device." modifier="None">
     <BaseClass>CompensatorFunctional</BaseClass>
   </ECEntityClass>
-  <ECEntityClass typeName="BusbarSectionFunctional" displayLabel="Busbar Section" description="A conductor, or group of conductors, with negligible impedance, that serve to connect other conducting equipment within a single substation. &#x000d; Voltage measurements are typically obtained from voltage transformers that are connected to busbar sections. A bus bar section may have many physical terminals but for analysis is modelled with exactly one logical terminal." modifier="None">
+  <ECEntityClass typeName="BusbarFunctional" displayLabel="Busbar" description="A conductor, or group of conductors, with negligible impedance, that serve to connect other conducting equipment within a single substation. &#x000d; Voltage measurements are typically obtained from voltage transformers that are connected to busbars. A busbar may have many physical terminals but for analysis is modelled with exactly one logical terminal." modifier="None">
     <BaseClass>ConnectorFunctional</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="JunctionFunctional" displayLabel="Junction" description="A point where one or more conducting equipments are connected with zero resistance.&#x000d; " modifier="None">
@@ -204,7 +231,7 @@
   <ECEntityClass typeName="WindTurbineFunctional" displayLabel="Wind Turbine" modifier="None">
     <BaseClass>DERFunctional</BaseClass>
   </ECEntityClass>
-  <ECEntityClass typeName="LightningMastsFunctional" displayLabel="Lightning Masts" modifier="None">
+  <ECEntityClass typeName="LightningMastFunctional" displayLabel="Lightning Mast" modifier="None">
     <BaseClass>LightningProtectionFunctional</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="ShieldWireFunctional" displayLabel="Shield Wire" modifier="None">
@@ -225,11 +252,11 @@
   <ECEntityClass typeName="SupportWireFunctional" displayLabel="Support Wire" modifier="None">
     <BaseClass>OverheadStructureFunctional</BaseClass>
   </ECEntityClass>
-  <ECEntityClass typeName="GuyWireAccessoriesFunctional" displayLabel="Guy Wire Accessories" modifier="None">
-    <BaseClass>CableSupportsFunctional</BaseClass>
+  <ECEntityClass typeName="GuyWireAccessoryFunctional" displayLabel="Guy Wire Accessory" modifier="None">
+    <BaseClass>CableSupportFunctional</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="CableSpacerFunctional" displayLabel="Cable Spacer" modifier="None">
-    <BaseClass>CableSupportsFunctional</BaseClass>
+    <BaseClass>CableSupportFunctional</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="SpanGuyFunctional" displayLabel="Span Guy" modifier="None">
     <BaseClass>CableFunctional</BaseClass>
