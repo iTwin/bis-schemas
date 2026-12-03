@@ -1,15 +1,20 @@
-# Builds the BIS schema npm packages and, on master, publishes them to:
-#   1. Azure Artifacts (bentleycs/Packages feed) using an Entra ID token obtained via OIDC (azure/login)
-#   2. npmjs.org using npm Trusted Publishing (OIDC, no npm token)
+# Builds the BIS schema npm packages and, on master, publishes them to npmjs.org under the @itwin scope.
 #
-# Replaces the Azure DevOps pipelines "BIS Schema - Packaging" (tools/packages/packageSchema.yaml)
-# and "BIS Schemas - Release".
+# The Azure DevOps pipelines "BIS Schema - Packaging" (tools/packages/packageSchema.yaml) and "BIS Schemas - Release"
+# keep publishing the same schemas under @bentley (to Azure Artifacts and npmjs). This workflow only publishes @itwin,
+# so the two do not collide. Schemas in an "Unused" directory are never published under @itwin.
 #
-# NOTE: npm Trusted Publishing is configured against this file name (publish-packages.yml).
-#       Renaming this file requires updating the trusted publisher settings on npmjs.com.
+# Modes (workflow_dispatch input; pushes to master always use "normal"):
+#   bootstrap-stage   One-time run 1. `npm stage publish` (token: NPMJS_PUBLISH_ITWIN) of a beta of every candidate in
+#                     tools/packages/itwinBootstrapCandidates.json (or its earliest release if it has no WIP schema).
+#                     Creates the @itwin packages so trusted publishing can be configured. A maintainer approves them.
+#   bootstrap-release One-time run 2. Trusted publishing (OIDC) of all released versions of the candidates, in ascending
+#                     version order, plus a new beta for candidates without any released version.
+#   normal            Publishes only what changed (same logic as the ADO pipeline) using trusted publishing.
+#                     Gated on the repository variable PUBLISH_FROM_GITHUB == 'true'.
 #
-# Publishing is gated on the repository variable PUBLISH_FROM_GITHUB == 'true' so this workflow
-# can coexist with the Azure DevOps pipelines until cutover without double-publishing.
+# NOTE: npm trusted publishing is configured against this file name (publish-packages.yml) and the "npmjs" environment.
+#       Renaming either requires updating the trusted publisher settings of every @itwin schema package.
 
 name: Publish Packages
 
@@ -20,6 +25,12 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Publishing mode. The bootstrap modes are one-time steps; see the comment at the top of the workflow.
+        type: choice
+        options: [normal, bootstrap-stage, bootstrap-release]
+        default: normal
 
 permissions:
   contents: read
@@ -33,12 +44,14 @@ concurrency:
 env:
   NODE_VERSION: 22.x
   ARTIFACT_NAME: bis-schemas-packages
+  SCOPE: '@itwin'
+  MODE: ${{ inputs.mode || 'normal' }}
 
 jobs:
   build:
     name: Build Packages
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    # Kept on Windows for parity with the Azure DevOps packaging pipeline.
+    # Windows: SchemaInventory.json stores paths with '\' separators. Also matches the Azure DevOps packaging pipeline.
     runs-on: windows-latest
     defaults:
       run:
@@ -46,6 +59,12 @@ jobs:
     outputs:
       has-packages: ${{ steps.check.outputs.has-packages }}
     steps:
+      - name: Check mode
+        if: env.MODE != 'normal' && github.ref != 'refs/heads/master'
+        run: |
+          echo "::error::Mode '$MODE' can only be run on master."
+          exit 1
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
@@ -59,16 +78,18 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           check-latest: true
 
-      - name: Seed .npmrc
-        run: echo "@bentley:registry=https://registry.npmjs.org/" > .npmrc
-
       - name: npm ci
         run: npm ci
 
       - name: Generate packages
         env:
           PKG_OUT: ${{ runner.temp }}/Packages
-        run: node ./tools/packages/generatePackages.js --inventory ./SchemaInventory.json --skipList ./ignoreSchemaList.json --outDir "$PKG_OUT" --template ./tools/packages/package.json.template
+        run: |
+          args=(--scope "$SCOPE" --excludeUnused --mode "$MODE")
+          if [ "$MODE" != "normal" ]; then
+            args+=(--candidates ./tools/packages/itwinBootstrapCandidates.json)
+          fi
+          node ./tools/packages/generatePackages.js --inventory ./SchemaInventory.json --skipList ./ignoreSchemaList.json --outDir "$PKG_OUT" --template ./tools/packages/package.json.template "${args[@]}"
 
       - name: Check for generated packages
         id: check
@@ -76,7 +97,7 @@ jobs:
           PKG_OUT: ${{ runner.temp }}/Packages
         run: |
           if [ -d "$PKG_OUT" ] && [ -n "$(ls -A "$PKG_OUT")" ]; then
-            echo "Generated packages:"
+            echo "Generated $(ls -1 "$PKG_OUT" | wc -l) packages:"
             ls -1 "$PKG_OUT"
             echo "has-packages=true" >> "$GITHUB_OUTPUT"
           else
@@ -92,77 +113,17 @@ jobs:
           path: ${{ runner.temp }}/Packages
           if-no-files-found: error
 
-  publish-internal:
-    name: Publish to Azure Artifacts
+  # Run 1 only. Uses a token because the @itwin packages don't exist yet, so trusted publishing can't be configured.
+  stage-npmjs:
+    name: Stage to npmjs (bootstrap)
     needs: build
     if: >-
       github.ref == 'refs/heads/master' &&
-      github.event_name != 'pull_request' &&
-      vars.PUBLISH_FROM_GITHUB == 'true' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.mode == 'bootstrap-stage' &&
       needs.build.outputs.has-packages == 'true'
     runs-on: ubuntu-latest
-    environment: azure-artifacts
     permissions:
-      id-token: write
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          check-latest: true
-
-      - name: Download packages artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: ${{ env.ARTIFACT_NAME }}
-          path: ${{ runner.temp }}/packages
-
-      - name: npm ci
-        run: npm ci --omit=dev
-
-      - name: Azure login (OIDC)
-        uses: azure/login@v2
-        with:
-          client-id: cac856ef-bb56-41a8-bb92-3961f9ef2bbb
-          tenant-id: 067e9632-ea4c-4ed9-9e6d-e294956e284b
-          allow-no-subscriptions: true
-
-      - name: Get Azure Artifacts token
-        id: token
-        run: |
-          # 499b84ac-1321-427f-aa17-267ca6975798 is the Azure DevOps resource ID.
-          token=$(az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv)
-          echo "::add-mask::$token"
-          echo "AZURE_ARTIFACTS_TOKEN=$token" >> "$GITHUB_ENV"
-
-      # Configured after `npm ci` so dependencies still come from npmjs.org.
-      # The token is referenced by environment variable and never written to disk.
-      - name: Configure .npmrc for Azure Artifacts
-        run: |
-          cat > .npmrc <<'EOF'
-          @bentley:registry=https://pkgs.dev.azure.com/bentleycs/_packaging/Packages/npm/registry/
-          //pkgs.dev.azure.com/bentleycs/_packaging/Packages/npm/registry/:_authToken=${AZURE_ARTIFACTS_TOKEN}
-          EOF
-
-      - name: Publish packages
-        run: node ./tools/packages/publishPackages.js --packages "$RUNNER_TEMP/packages" --isRealRun
-
-  publish-npmjs:
-    name: Publish to npmjs
-    needs: [build, publish-internal]
-    if: >-
-      github.ref == 'refs/heads/master' &&
-      github.event_name != 'pull_request' &&
-      vars.PUBLISH_FROM_GITHUB == 'true' &&
-      needs.build.outputs.has-packages == 'true'
-    runs-on: ubuntu-latest
-    environment: npmjs
-    permissions:
-      id-token: write # Required for npm Trusted Publishing (OIDC)
       contents: read
     steps:
       - name: Checkout
@@ -175,10 +136,10 @@ jobs:
           check-latest: true
           registry-url: https://registry.npmjs.org
 
-      # Trusted Publishing requires npm >= 11.5.1; Node 22 ships with npm 10.
+      # `npm stage publish` requires npm >= 11.15.0 (and Node >= 22.14.0); Node 22 ships with npm 10.
       - name: Upgrade npm
         run: |
-          npm install -g npm@^11.5.1
+          npm install -g npm@^11.15.0
           npm --version
 
       - name: Download packages artifact
@@ -187,12 +148,55 @@ jobs:
           name: ${{ env.ARTIFACT_NAME }}
           path: ${{ runner.temp }}/packages
 
-      - name: Seed .npmrc
-        run: echo "@bentley:registry=https://registry.npmjs.org/" > .npmrc
+      - name: npm ci
+        run: npm ci --omit=dev
+
+      - name: Stage packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPMJS_PUBLISH_ITWIN }}
+        run: node ./tools/packages/publishPackages.js --packages "$RUNNER_TEMP/packages" --public --stage --isRealRun
+
+  # Run 2 (bootstrap-release) and every normal run afterwards.
+  publish-npmjs:
+    name: Publish to npmjs
+    needs: build
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      github.event_name != 'pull_request' &&
+      needs.build.outputs.has-packages == 'true' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.mode == 'bootstrap-release') ||
+       ((inputs.mode || 'normal') == 'normal' && vars.PUBLISH_FROM_GITHUB == 'true'))
+    runs-on: ubuntu-latest
+    environment: npmjs
+    permissions:
+      id-token: write # Required for npm trusted publishing (OIDC)
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          check-latest: true
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing requires npm >= 11.5.1; Node 22 ships with npm 10.
+      - name: Upgrade npm
+        run: |
+          npm install -g npm@^11.15.0
+          npm --version
+
+      - name: Download packages artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ runner.temp }}/packages
 
       - name: npm ci
         run: npm ci --omit=dev
 
-      # No NODE_AUTH_TOKEN / npm token: npm authenticates via OIDC Trusted Publishing.
+      # No NODE_AUTH_TOKEN / npm token: npm authenticates via OIDC trusted publishing.
       - name: Publish packages
         run: node ./tools/packages/publishPackages.js --packages "$RUNNER_TEMP/packages" --public --isRealRun

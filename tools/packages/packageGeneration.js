@@ -310,7 +310,88 @@ function resolveVersionInfo(schemaInfo, schemaInfoList, publishedVersions, skipB
  return versionInfo;
 }
 
-async function createPackages(inventoryPath, skipListPath, outDir, packageTemplatePath, skipBetaPackages, alwaysGen) {
+const DEFAULT_SCOPE = "@bentley";
+const MODES = ["normal", "bootstrap-stage", "bootstrap-release"];
+
+/**
+ * Builds the npm package name for a schema, e.g. ("@itwin", "BisCore") => "@itwin/bis-core-schema".
+ */
+function getPackageName(scope, schemaName) {
+  const formattedName = schemaName.replace(/([a-z]|[0-9]+D{0,1})([A-Z])/g, '$1-$2').toLowerCase();
+  return `${scope}/${formattedName}-schema`;
+}
+
+/**
+ * True if the inventory entry's file lives under an "Unused" directory (e.g. Domains/<category>/Unused/...).
+ * Handles both '\' (as stored in SchemaInventory.json) and '/' separators.
+ */
+function isUnused(schemaInfo) {
+  return !!schemaInfo.path && /(^|[\\/])Unused([\\/]|$)/.test(schemaInfo.path);
+}
+
+function compareSchemaVersions(a, b) {
+  return versionToNumber(parseVersionString(a.version)) - versionToNumber(parseVersionString(b.version));
+}
+
+/**
+ * Decides which versions of a single schema to package in one of the one-time bootstrap modes used to
+ * seed a new npm scope. `schemaInfos` must already exclude entries without a path, skipped or blacklisted entries.
+ *
+ * bootstrap-stage (staged with a token, so the packages exist before trusted publishing is configured):
+ *   - Each WIP schema gets a beta, even when the WIP version matches an already released version.
+ *   - A schema with no WIP schema instead gets only its earliest publishable released version.
+ * bootstrap-release (trusted publishing):
+ *   - Every released version not yet published.
+ *   - A schema with no released versions gets a new beta (next -dev.N) for each WIP schema.
+ *
+ * @returns Array of { schemaInfo, versionInfo } that need packages, all passing shouldPublish.
+ */
+function planBootstrapVersions(mode, schemaInfos, publishedVersions) {
+  const released = schemaInfos.filter((s) => s.released && shouldPublish(s, { isBeta: false })).sort(compareSchemaVersions);
+  const wip = schemaInfos.filter((s) => !s.released);
+  const planned = [];
+  const add = (schemaInfo, versionInfo) => {
+    if (versionInfo.needToPublish && shouldPublish(schemaInfo, versionInfo))
+      planned.push({ schemaInfo, versionInfo });
+  };
+
+  if (mode === "bootstrap-stage") {
+    if (wip.length === 0) {
+      if (released.length > 0)
+        add(released[0], getReleaseVersion(released[0], publishedVersions, false));
+    } else {
+      for (const schemaInfo of wip)
+        add(schemaInfo, getNextBetaVersion(schemaInfo, publishedVersions, false));
+    }
+  } else if (mode === "bootstrap-release") {
+    for (const schemaInfo of released)
+      add(schemaInfo, getReleaseVersion(schemaInfo, publishedVersions, false));
+    if (released.length === 0) {
+      for (const schemaInfo of wip)
+        add(schemaInfo, getNextBetaVersion(schemaInfo, publishedVersions, true));
+    }
+  } else {
+    throw new Error(`Unsupported bootstrap mode '${mode}'`);
+  }
+  return planned;
+}
+
+/**
+ * @param options.scope npm scope for the generated packages and for the "already published" lookups (default "@bentley").
+ * @param options.excludeUnused Skip every schema that has an entry under an "Unused" directory.
+ * @param options.mode "normal" (default), "bootstrap-stage" or "bootstrap-release". See planBootstrapVersions.
+ * @param options.candidates Schema names to consider. Required for bootstrap modes.
+ */
+async function createPackages(inventoryPath, skipListPath, outDir, packageTemplatePath, skipBetaPackages, alwaysGen, options = {}) {
+  const scope = options.scope || DEFAULT_SCOPE;
+  const mode = options.mode || "normal";
+  if (!MODES.includes(mode))
+    throw new Error(`Unknown mode '${mode}'. Expected one of: ${MODES.join(", ")}`);
+  if (mode !== "normal" && !options.candidates)
+    throw new Error(`Mode '${mode}' requires a candidates list`);
+  const candidates = options.candidates ? new Set(options.candidates) : undefined;
+
+  console.log(`Generating packages for scope ${scope} in ${mode} mode`);
   if (skipBetaPackages) console.log("Skipping beta packages because the '--skipBetaPackages' flag is set");
 
   // Always create the package output directory so we have something to publish.
@@ -331,11 +412,36 @@ async function createPackages(inventoryPath, skipListPath, outDir, packageTempla
       continue;
     }
 
-    let formattedName = name.replace(/([a-z]|[0-9]+D{0,1})([A-Z])/g, '$1-$2').toLowerCase();
-    
-    const schemaPkgeName = `@bentley/${formattedName}-schema`;
+    if (options.excludeUnused && schemaInfoList.some(isUnused)) {
+      console.log(`Skipping all versions of ${name} because it is in an 'Unused' directory`);
+      continue;
+    }
+
+    if (candidates && !candidates.has(name)) {
+      console.log(`Skipping all versions of ${name} because it is not in the candidates list`);
+      continue;
+    }
+
+    const schemaPkgeName = getPackageName(scope, name);
     console.log(`Looking for packages published with the name ${schemaPkgeName} for schema ${name}`);
     const publishedVersions = getPublishedSchemas(schemaPkgeName);
+
+    if (mode !== "normal") {
+      const eligible = schemaInfoList.filter((schemaInfo) => {
+        if (!schemaInfo.path || isInSkipList(schemaInfo, skipList) || isBlackListed(schemaInfo, publishBlackList)) {
+          console.log(`Skipping ${schemaInfo.name}.${schemaInfo.version} because it has no path, is on the skip list or is blacklisted.`);
+          return false;
+        }
+        return true;
+      });
+      for (const { schemaInfo, versionInfo } of planBootstrapVersions(mode, eligible, publishedVersions)) {
+        versionInfo.packageName = schemaPkgeName;
+        versionInfo.packageVersion = formatPackageVersion(versionInfo);
+        await buildPackage(outDir, packageJsonTemplate, versionInfo, schemaInfo);
+      }
+      continue;
+    }
+
     for (const schemaInfo of schemaInfoList) {
       if(!schemaInfo.path) {
         console.log(`Skipping ${schemaInfo.name}.${schemaInfo.version} because entry has no path defined.`);
@@ -418,4 +524,4 @@ function createLocalizationPackages(outDir, schemaPkgeName, schemaInfo, schemaIn
   }
 }
 
-module.exports = {parseNpmOutputAndSort, formatPackageVersion, createPackages, shouldPublish, parseVersionString, addDocsToPackage, buildLocalizationPackage, createLocalizationPackages};
+module.exports = {parseNpmOutputAndSort, formatPackageVersion, createPackages, shouldPublish, parseVersionString, addDocsToPackage, buildLocalizationPackage, createLocalizationPackages, getPackageName, isUnused, planBootstrapVersions};
