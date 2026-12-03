@@ -380,16 +380,12 @@ function planBootstrapVersions(mode, schemaInfos, publishedVersions) {
  * @param options.scope npm scope for the generated packages and for the "already published" lookups (default "@bentley").
  * @param options.excludeUnused Skip every schema that has an entry under an "Unused" directory.
  * @param options.mode "normal" (default), "bootstrap-stage" or "bootstrap-release". See planBootstrapVersions.
- * @param options.candidates Schema names to consider. Required for bootstrap modes.
  */
 async function createPackages(inventoryPath, skipListPath, outDir, packageTemplatePath, skipBetaPackages, alwaysGen, options = {}) {
   const scope = options.scope || DEFAULT_SCOPE;
   const mode = options.mode || "normal";
   if (!MODES.includes(mode))
     throw new Error(`Unknown mode '${mode}'. Expected one of: ${MODES.join(", ")}`);
-  if (mode !== "normal" && !options.candidates)
-    throw new Error(`Mode '${mode}' requires a candidates list`);
-  const candidates = options.candidates ? new Set(options.candidates) : undefined;
 
   console.log(`Generating packages for scope ${scope} in ${mode} mode`);
   if (skipBetaPackages) console.log("Skipping beta packages because the '--skipBetaPackages' flag is set");
@@ -414,11 +410,6 @@ async function createPackages(inventoryPath, skipListPath, outDir, packageTempla
 
     if (options.excludeUnused && schemaInfoList.some(isUnused)) {
       console.log(`Skipping all versions of ${name} because it is in an 'Unused' directory`);
-      continue;
-    }
-
-    if (candidates && !candidates.has(name)) {
-      console.log(`Skipping all versions of ${name} because it is not in the candidates list`);
       continue;
     }
 

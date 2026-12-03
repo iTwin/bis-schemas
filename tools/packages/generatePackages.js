@@ -11,15 +11,14 @@
 // Use the option --scope to set the npm scope of the packages and of the "already published" lookups (default @bentley).
 // Use the option --excludeUnused to skip schemas located in an 'Unused' directory.
 // Use the option --mode to select normal (default), bootstrap-stage or bootstrap-release generation. The bootstrap modes
-//    are one-time steps for seeding a new npm scope and require --candidates <pathToCandidatesJson>.
+//    are one-time steps for seeding a new npm scope.
 // Usage:
-// node generatePackages.js --template <pathToPackageJsonTemplate> --outDir <pathToDirectoryToBuildPackages> --inventory <pathToSchemaInventory> --skipList <pathToSchemaSkipList> [--skipBetaPackages] [--alwaysGen] [--scope <scope>] [--excludeUnused] [--mode <mode> --candidates <pathToCandidatesJson>]
+// node generatePackages.js --template <pathToPackageJsonTemplate> --outDir <pathToDirectoryToBuildPackages> --inventory <pathToSchemaInventory> --skipList <pathToSchemaSkipList> [--skipBetaPackages] [--alwaysGen] [--scope <scope>] [--excludeUnused] [--mode <mode>]
 // Example:
 //    node ./tools/packages/generatePackages.js --inventory ./SchemaInventory.json --skipList ./ignoreSchemaList.json --outDir ./packageOut --template ./tools/packages/package.json.template
 
 "use strict";
 const argv = require("yargs").argv;
-const fs = require("fs");
 const pkgGen = require('./packageGeneration.js');
 
 // Makes the script crash on unhandled rejections instead of silently
@@ -33,7 +32,6 @@ const options = {
   scope: argv.scope,
   excludeUnused: undefined !== argv.excludeUnused,
   mode: argv.mode,
-  candidates: argv.candidates ? JSON.parse(fs.readFileSync(argv.candidates, "utf8")).schemas : undefined,
 };
 
 pkgGen.createPackages(argv.inventory, argv.skipList, argv.outDir, argv.template, undefined !== argv.skipBetaPackages, undefined !== argv.alwaysGen, options);

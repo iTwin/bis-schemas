@@ -5,11 +5,12 @@
 # so the two do not collide. Schemas in an "Unused" directory are never published under @itwin.
 #
 # Modes (workflow_dispatch input; pushes to master always use "normal"):
-#   bootstrap-stage   One-time run 1. `npm stage publish` (token: NPMJS_PUBLISH_ITWIN) of a beta of every candidate in
-#                     tools/packages/itwinBootstrapCandidates.json (or its earliest release if it has no WIP schema).
-#                     Creates the @itwin packages so trusted publishing can be configured. A maintainer approves them.
-#   bootstrap-release One-time run 2. Trusted publishing (OIDC) of all released versions of the candidates, in ascending
-#                     version order, plus a new beta for candidates without any released version.
+#   bootstrap-stage   One-time run 1. `npm stage publish` (token: NPMJS_PUBLISH_ITWIN) of a beta of every schema
+#                     (or its earliest release if it has no WIP schema). Creates the @itwin packages so trusted
+#                     publishing can be configured. A maintainer approves them.
+#   bootstrap-release One-time run 2. Trusted publishing (OIDC) of all released versions of every schema, in ascending
+#                     version order, plus a new beta for schemas without any released version.
+#   In every mode, schemas in an "Unused" directory and entries in ignoreSchemaList.json / publishBlackList.json are skipped.
 #   normal            Publishes only what changed (same logic as the ADO pipeline) using trusted publishing.
 #                     Gated on the repository variable PUBLISH_FROM_GITHUB == 'true'.
 #
@@ -84,12 +85,7 @@ jobs:
       - name: Generate packages
         env:
           PKG_OUT: ${{ runner.temp }}/Packages
-        run: |
-          args=(--scope "$SCOPE" --excludeUnused --mode "$MODE")
-          if [ "$MODE" != "normal" ]; then
-            args+=(--candidates ./tools/packages/itwinBootstrapCandidates.json)
-          fi
-          node ./tools/packages/generatePackages.js --inventory ./SchemaInventory.json --skipList ./ignoreSchemaList.json --outDir "$PKG_OUT" --template ./tools/packages/package.json.template "${args[@]}"
+        run: node ./tools/packages/generatePackages.js --inventory ./SchemaInventory.json --skipList ./ignoreSchemaList.json --outDir "$PKG_OUT" --template ./tools/packages/package.json.template --scope "$SCOPE" --excludeUnused --mode "$MODE"
 
       - name: Check for generated packages
         id: check
