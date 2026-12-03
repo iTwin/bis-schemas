@@ -381,6 +381,7 @@ function buildLocalizationPackage(outPath, versionInfo, schemaInfo, localization
     license: "MIT",
     version: versionInfo.packageVersion,
     homepage: "https://www.itwinjs.org/",
+    repository: { type: "git", url: "https://github.com/iTwin/bis-schemas" },
     keywords: ["Bentley", "BIS", "iModel"],
     description: `${schemaInfo.name} BIS Domain localization (${localization.locale})`,
     author: { name: "Bentley Systems, Inc.", url: "http://www.bentley.com" },

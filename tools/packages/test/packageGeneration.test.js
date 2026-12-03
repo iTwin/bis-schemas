@@ -379,6 +379,7 @@ describe('Package Generation', function() {
       chai.expect(pkgJson.name).to.equal('@bentley/schema-a-schema-de');
       chai.expect(pkgJson.version).to.equal('1.0.0-dev.1');
       chai.expect(pkgJson.license).to.equal('MIT');
+      chai.expect(pkgJson.repository).to.deep.equal({ type: 'git', url: 'https://github.com/iTwin/bis-schemas' });
       chai.expect(pkgJson.keywords).to.include.members(['Bentley', 'BIS', 'iModel']);
       chai.expect(pkgJson.exports).to.deep.equal({ './SchemaA.de.json': './SchemaA.de.json' });
     });

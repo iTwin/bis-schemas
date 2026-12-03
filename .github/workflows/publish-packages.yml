@@ -1,0 +1,198 @@
+# Builds the BIS schema npm packages and, on master, publishes them to:
+#   1. Azure Artifacts (bentleycs/Packages feed) using an Entra ID token obtained via OIDC (azure/login)
+#   2. npmjs.org using npm Trusted Publishing (OIDC, no npm token)
+#
+# Replaces the Azure DevOps pipelines "BIS Schema - Packaging" (tools/packages/packageSchema.yaml)
+# and "BIS Schemas - Release".
+#
+# NOTE: npm Trusted Publishing is configured against this file name (publish-packages.yml).
+#       Renaming this file requires updating the trusted publisher settings on npmjs.com.
+#
+# Publishing is gated on the repository variable PUBLISH_FROM_GITHUB == 'true' so this workflow
+# can coexist with the Azure DevOps pipelines until cutover without double-publishing.
+
+name: Publish Packages
+
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never run two master builds/publishes at once: package versions (including -dev.N) are computed
+# from what is already published, so overlapping runs could race. PR runs cancel superseded runs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: 22.x
+  ARTIFACT_NAME: bis-schemas-packages
+
+jobs:
+  build:
+    name: Build Packages
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    # Kept on Windows for parity with the Azure DevOps packaging pipeline.
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      has-packages: ${{ steps.check.outputs.has-packages }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Full history is required: packageGeneration.js uses `git log` on each schema to decide
+          # whether a new -dev.N version is needed.
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          check-latest: true
+
+      - name: Seed .npmrc
+        run: echo "@bentley:registry=https://registry.npmjs.org/" > .npmrc
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Generate packages
+        env:
+          PKG_OUT: ${{ runner.temp }}/Packages
+        run: node ./tools/packages/generatePackages.js --inventory ./SchemaInventory.json --skipList ./ignoreSchemaList.json --outDir "$PKG_OUT" --template ./tools/packages/package.json.template
+
+      - name: Check for generated packages
+        id: check
+        env:
+          PKG_OUT: ${{ runner.temp }}/Packages
+        run: |
+          if [ -d "$PKG_OUT" ] && [ -n "$(ls -A "$PKG_OUT")" ]; then
+            echo "Generated packages:"
+            ls -1 "$PKG_OUT"
+            echo "has-packages=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No packages were generated."
+            echo "has-packages=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload packages artifact
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request' && steps.check.outputs.has-packages == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ runner.temp }}/Packages
+          if-no-files-found: error
+
+  publish-internal:
+    name: Publish to Azure Artifacts
+    needs: build
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      github.event_name != 'pull_request' &&
+      vars.PUBLISH_FROM_GITHUB == 'true' &&
+      needs.build.outputs.has-packages == 'true'
+    runs-on: ubuntu-latest
+    environment: azure-artifacts
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          check-latest: true
+
+      - name: Download packages artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ runner.temp }}/packages
+
+      - name: npm ci
+        run: npm ci --omit=dev
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: cac856ef-bb56-41a8-bb92-3961f9ef2bbb
+          tenant-id: 067e9632-ea4c-4ed9-9e6d-e294956e284b
+          allow-no-subscriptions: true
+
+      - name: Get Azure Artifacts token
+        id: token
+        run: |
+          # 499b84ac-1321-427f-aa17-267ca6975798 is the Azure DevOps resource ID.
+          token=$(az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv)
+          echo "::add-mask::$token"
+          echo "AZURE_ARTIFACTS_TOKEN=$token" >> "$GITHUB_ENV"
+
+      # Configured after `npm ci` so dependencies still come from npmjs.org.
+      # The token is referenced by environment variable and never written to disk.
+      - name: Configure .npmrc for Azure Artifacts
+        run: |
+          cat > .npmrc <<'EOF'
+          @bentley:registry=https://pkgs.dev.azure.com/bentleycs/_packaging/Packages/npm/registry/
+          //pkgs.dev.azure.com/bentleycs/_packaging/Packages/npm/registry/:_authToken=${AZURE_ARTIFACTS_TOKEN}
+          EOF
+
+      - name: Publish packages
+        run: node ./tools/packages/publishPackages.js --packages "$RUNNER_TEMP/packages" --isRealRun
+
+  publish-npmjs:
+    name: Publish to npmjs
+    needs: [build, publish-internal]
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      github.event_name != 'pull_request' &&
+      vars.PUBLISH_FROM_GITHUB == 'true' &&
+      needs.build.outputs.has-packages == 'true'
+    runs-on: ubuntu-latest
+    environment: npmjs
+    permissions:
+      id-token: write # Required for npm Trusted Publishing (OIDC)
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          check-latest: true
+          registry-url: https://registry.npmjs.org
+
+      # Trusted Publishing requires npm >= 11.5.1; Node 22 ships with npm 10.
+      - name: Upgrade npm
+        run: |
+          npm install -g npm@^11.5.1
+          npm --version
+
+      - name: Download packages artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ runner.temp }}/packages
+
+      - name: Seed .npmrc
+        run: echo "@bentley:registry=https://registry.npmjs.org/" > .npmrc
+
+      - name: npm ci
+        run: npm ci --omit=dev
+
+      # No NODE_AUTH_TOKEN / npm token: npm authenticates via OIDC Trusted Publishing.
+      - name: Publish packages
+        run: node ./tools/packages/publishPackages.js --packages "$RUNNER_TEMP/packages" --public --isRealRun
