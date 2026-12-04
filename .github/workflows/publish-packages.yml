@@ -1,0 +1,198 @@
+# Builds the BIS schema npm packages and, on master, publishes them to npmjs.org under the @itwin scope.
+#
+# The Azure DevOps pipelines "BIS Schema - Packaging" (tools/packages/packageSchema.yaml) and "BIS Schemas - Release"
+# keep publishing the same schemas under @bentley (to Azure Artifacts and npmjs). This workflow only publishes @itwin,
+# so the two do not collide. Schemas in an "Unused" directory are never published under @itwin.
+#
+# Modes (workflow_dispatch input; pushes to master always use "normal"):
+#   bootstrap-stage   One-time run 1. `npm stage publish` (token: NPMJS_PUBLISH_ITWIN) of a beta of every schema
+#                     (or its earliest release if it has no WIP schema). Creates the @itwin packages so trusted
+#                     publishing can be configured. A maintainer approves them.
+#   bootstrap-release One-time run 2. Trusted publishing (OIDC) of all released versions of every schema, in ascending
+#                     version order, plus a new beta for schemas without any released version.
+#   In every mode, schemas in an "Unused" directory and entries in ignoreSchemaList.json / publishBlackList.json are skipped.
+#   normal            Publishes only what changed (same logic as the ADO pipeline) using trusted publishing.
+#                     Gated on the repository variable PUBLISH_FROM_GITHUB == 'true'.
+#
+# NOTE: npm trusted publishing is configured against this file name (publish-packages.yml) and the "npmjs" environment.
+#       Renaming either requires updating the trusted publisher settings of every @itwin schema package.
+
+name: Publish Packages
+
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Publishing mode. The bootstrap modes are one-time steps; see the comment at the top of the workflow.
+        type: choice
+        options: [normal, bootstrap-stage, bootstrap-release]
+        default: normal
+
+permissions:
+  contents: read
+
+# Never run two master builds/publishes at once: package versions (including -dev.N) are computed
+# from what is already published, so overlapping runs could race. PR runs cancel superseded runs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: 22.x
+  ARTIFACT_NAME: bis-schemas-packages
+  SCOPE: '@itwin'
+  MODE: ${{ inputs.mode || 'normal' }}
+
+jobs:
+  build:
+    name: Build Packages
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    # Windows: SchemaInventory.json stores paths with '\' separators. Also matches the Azure DevOps packaging pipeline.
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      has-packages: ${{ steps.check.outputs.has-packages }}
+    steps:
+      - name: Check mode
+        if: env.MODE != 'normal' && github.ref != 'refs/heads/master'
+        run: |
+          echo "::error::Mode '$MODE' can only be run on master."
+          exit 1
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Full history is required: packageGeneration.js uses `git log` on each schema to decide
+          # whether a new -dev.N version is needed.
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          check-latest: true
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Generate packages
+        env:
+          PKG_OUT: ${{ runner.temp }}/Packages
+        run: node ./tools/packages/generatePackages.js --inventory ./SchemaInventory.json --skipList ./ignoreSchemaList.json --outDir "$PKG_OUT" --template ./tools/packages/package.json.template --scope "$SCOPE" --excludeUnused --mode "$MODE"
+
+      - name: Check for generated packages
+        id: check
+        env:
+          PKG_OUT: ${{ runner.temp }}/Packages
+        run: |
+          if [ -d "$PKG_OUT" ] && [ -n "$(ls -A "$PKG_OUT")" ]; then
+            echo "Generated $(ls -1 "$PKG_OUT" | wc -l) packages:"
+            ls -1 "$PKG_OUT"
+            echo "has-packages=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No packages were generated."
+            echo "has-packages=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload packages artifact
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request' && steps.check.outputs.has-packages == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ runner.temp }}/Packages
+          if-no-files-found: error
+
+  # Run 1 only. Uses a token because the @itwin packages don't exist yet, so trusted publishing can't be configured.
+  stage-npmjs:
+    name: Stage to npmjs (bootstrap)
+    needs: build
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.mode == 'bootstrap-stage' &&
+      needs.build.outputs.has-packages == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          check-latest: true
+          registry-url: https://registry.npmjs.org
+
+      # `npm stage publish` requires npm >= 11.15.0 (and Node >= 22.14.0); Node 22 ships with npm 10.
+      - name: Upgrade npm
+        run: |
+          npm install -g npm@^11.15.0
+          npm --version
+
+      - name: Download packages artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ runner.temp }}/packages
+
+      - name: npm ci
+        run: npm ci --omit=dev
+
+      - name: Stage packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPMJS_PUBLISH_ITWIN }}
+        run: node ./tools/packages/publishPackages.js --packages "$RUNNER_TEMP/packages" --public --stage --isRealRun
+
+  # Run 2 (bootstrap-release) and every normal run afterwards.
+  publish-npmjs:
+    name: Publish to npmjs
+    needs: build
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      github.event_name != 'pull_request' &&
+      needs.build.outputs.has-packages == 'true' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.mode == 'bootstrap-release') ||
+       ((inputs.mode || 'normal') == 'normal' && vars.PUBLISH_FROM_GITHUB == 'true'))
+    runs-on: ubuntu-latest
+    environment: npmjs
+    permissions:
+      id-token: write # Required for npm trusted publishing (OIDC)
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          check-latest: true
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing requires npm >= 11.5.1; Node 22 ships with npm 10.
+      - name: Upgrade npm
+        run: |
+          npm install -g npm@^11.15.0
+          npm --version
+
+      - name: Download packages artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ runner.temp }}/packages
+
+      - name: npm ci
+        run: npm ci --omit=dev
+
+      # No NODE_AUTH_TOKEN / npm token: npm authenticates via OIDC trusted publishing.
+      - name: Publish packages
+        run: node ./tools/packages/publishPackages.js --packages "$RUNNER_TEMP/packages" --public --isRealRun
