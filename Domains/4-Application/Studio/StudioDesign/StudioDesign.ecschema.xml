@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ==================================================================================
+|  * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
+|  * See LICENSE.md in the project root for license terms and full copyright notice.
+======================================================================================= -->
+<ECSchema schemaName="StudioDesign" alias="sdsgn" version="01.00.00" displayLabel="Studio Design"
+          description="Classes used by Studio Design to describe Definitions published to catalogs."
+          xmlns="http://www.bentley.com/schemas/Bentley.ECXML.3.2">
+    <ECSchemaReference name="CoreCustomAttributes" version="01.00.03" alias="CoreCA"/>
+    <ECSchemaReference name="BisCore" version="01.00.14" alias="bis"/>
+
+    <ECCustomAttributes>
+        <ProductionStatus xmlns="CoreCustomAttributes.01.00.00">
+            <SupportedUse>NotForProduction</SupportedUse>
+        </ProductionStatus>
+    </ECCustomAttributes>
+
+    <ECEntityClass typeName="DefinitionInfo" modifier="Sealed" displayLabel="Definition Info"
+                   description="User-facing information describing a Definition, such as who authored it, what it is for and how to find it.">
+        <BaseClass>bis:ElementUniqueAspect</BaseClass>
+        <ECProperty propertyName="Author" typeName="string" displayLabel="Author"
+                    description="Name of the person who authored the Definition."/>
+        <ECProperty propertyName="Description" typeName="string" displayLabel="Description"
+                    description="Free-text description of the Definition."/>
+        <ECArrayProperty propertyName="Tags" typeName="string" minOccurs="0" maxOccurs="unbounded" displayLabel="Tags"
+                         description="Free-text keywords used to search and filter Definitions."/>
+    </ECEntityClass>
+
+    <!-- Note: Only bis:DefinitionElement subclasses should own DefinitionInfo. -->
+    <ECRelationshipClass typeName="DefinitionElementOwnsDefinitionInfo" strength="embedding" modifier="Sealed"
+                         description="Relates a bis:DefinitionElement to the sdsgn:DefinitionInfo describing it.">
+        <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
+        <Source multiplicity="(1..1)" roleLabel="is described by" polymorphic="true">
+            <Class class="bis:DefinitionElement"/>
+        </Source>
+        <Target multiplicity="(0..1)" roleLabel="describes" polymorphic="false">
+            <Class class="DefinitionInfo"/>
+        </Target>
+    </ECRelationshipClass>
+</ECSchema>
