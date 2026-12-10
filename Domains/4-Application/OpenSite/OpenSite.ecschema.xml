@@ -3,7 +3,7 @@
 |  * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
 |  * See LICENSE.md in the project root for license terms and full copyright notice.
 ======================================================================================= -->
-<ECSchema schemaName="OpenSite" alias="opnsite" version="01.00.31" xmlns="http://www.bentley.com/schemas/Bentley.ECXML.3.2" displayLabel="OpenSite" description="OpenSite+ application schema.">
+<ECSchema schemaName="OpenSite" alias="opnsite" version="01.00.33" xmlns="http://www.bentley.com/schemas/Bentley.ECXML.3.2" displayLabel="OpenSite" description="OpenSite+ application schema.">
     <ECSchemaReference name="CoreCustomAttributes" version="01.00.03" alias="CoreCA" />
     <ECSchemaReference name="BisCustomAttributes" version="01.00.00" alias="bisCA"/>
     <ECSchemaReference name="BisCore" version="01.00.10" alias="bis" />
@@ -40,6 +40,7 @@
     <PropertyCategory typeName="ShapedEdge_LinkHeight" displayLabel="Wall" priority="0" />
     <PropertyCategory typeName="BuildingEdge_SlopeAway" displayLabel="Grading Slope Away" priority="0" />
     <PropertyCategory typeName="PropertyEdge_Setbacks" displayLabel="Setbacks" priority="0" />
+    <PropertyCategory typeName="PropertyBoundaryEdge_Setbacks" displayLabel="Setbacks" priority="0" />
     <PropertyCategory typeName="CenterlinePathEdge_Grading" displayLabel="Grading" priority="0" />
     <PropertyCategory typeName="CenterlinePathEdge_Drainage" displayLabel="Drainage" priority="0" />
     <PropertyCategory typeName="DrivewayPathEdge_Median" displayLabel="Median" priority="0" />
@@ -282,6 +283,56 @@
     </ECRelationshipClass>
 
     <ECRelationshipClass typeName="ParcelBoundaryCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
+        <BaseClass>CategorySymbolizesClassification</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
+            <Class class="bis:Category" />
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is symbolized by" polymorphic="false">
+            <Class class="clsf:Classification" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="ParcelingAreaBoundaryCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
+        <BaseClass>CategorySymbolizesClassification</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
+            <Class class="bis:Category" />
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is symbolized by" polymorphic="false">
+            <Class class="clsf:Classification" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="PropertyBoundaryCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
+        <BaseClass>CategorySymbolizesClassification</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
+            <Class class="bis:Category" />
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is symbolized by" polymorphic="false">
+            <Class class="clsf:Classification" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="BuildingSetbackCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
+        <BaseClass>CategorySymbolizesClassification</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
+            <Class class="bis:Category" />
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is symbolized by" polymorphic="false">
+            <Class class="clsf:Classification" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="ParkingSetbackCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
+        <BaseClass>CategorySymbolizesClassification</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
+            <Class class="bis:Category" />
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is symbolized by" polymorphic="false">
+            <Class class="clsf:Classification" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="ParcelSetbackCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
         <BaseClass>CategorySymbolizesClassification</BaseClass>
         <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
             <Class class="bis:Category" />
@@ -725,6 +776,14 @@
         </ECProperty>
     </ECEntityClass>
 
+    <ECEntityClass typeName="PropertyBoundaryEdge" modifier="Sealed" displayLabel="Property Boundary Edge" description="Edge of a property boundary, carrying the setbacks that apply along that edge.">
+        <BaseClass>AreaEdge</BaseClass>
+
+        <ECProperty propertyName="BuildingSetback" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="PropertyBoundaryEdge_Setbacks" displayLabel="Building Setback" description="Minimum distance between buildings and this edge." />
+        <ECProperty propertyName="ParkingSetback" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="PropertyBoundaryEdge_Setbacks" displayLabel="Parking Setback" description="Minimum distance between parking and this edge." />
+        <ECProperty propertyName="ParcelSetback" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="PropertyBoundaryEdge_Setbacks" displayLabel="Parcel Setback" description="Minimum distance between parcels and this edge." />
+    </ECEntityClass>
+
     <ECEntityClass typeName="BuildingEdge" modifier="Sealed" displayLabel="Building Pad Edge">
         <BaseClass>ShapedEdge</BaseClass>
 
@@ -783,7 +842,7 @@
             <ECCustomAttributes>
                 <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
                 <Deprecated xmlns="CoreCustomAttributes.01.00.03">
-                    <Description>SurfaceType is deprecated for CenterlinePathEdge (course information is held in the LayeredStructureType property in the parent path) </Description>
+                    <Description>SurfaceType is deprecated for CenterlinePathEdge (course information is held in the LayeredStructureType property) </Description>
                 </Deprecated>
             </ECCustomAttributes>
         </ECProperty>
@@ -791,10 +850,11 @@
             <ECCustomAttributes>
                 <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
                 <Deprecated xmlns="CoreCustomAttributes.01.00.03">
-                    <Description>SurfaceDepth is deprecated for CenterlinePathEdge (course information is held in the LayeredStructureType property in the parent path) </Description>
+                    <Description>SurfaceDepth is deprecated for CenterlinePathEdge (course information is held in the LayeredStructureType property) </Description>
                 </Deprecated>
             </ECCustomAttributes>
         </ECProperty>
+    
         <ECProperty propertyName="MinZ" minimumValue="-304.8" maximumValue="9144" typeName="double" kindOfQuantity="cvu:LENGTH" category="CenterlinePathEdge_Grading" displayLabel="Min. Elevation" description="Minimum design elevation for path." />
         <ECProperty propertyName="MaxZ" minimumValue="-304.8" maximumValue="9144" typeName="double" kindOfQuantity="cvu:LENGTH" category="CenterlinePathEdge_Grading" displayLabel="Max. Elevation" description="Maximum design elevation for path." />
 
@@ -819,6 +879,12 @@
             </ECCustomAttributes>
         </ECProperty>
         <ECNavigationProperty propertyName="MedianLayeredStructureType" relationshipName="DrivewayPathEdgeUsesMedianLayeredStructureType" direction="Forward" category="DrivewayPathEdge_Median" displayLabel="Median Layered Structure" description="Layers (courses) of median." >
+            <ECCustomAttributes>
+                <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
+            </ECCustomAttributes>
+        </ECNavigationProperty>
+
+        <ECNavigationProperty propertyName="LayeredStructureType" relationshipName="DrivewayPathEdgeUsesLayeredStructureType" category="CenterlinePathEdge_Grading" direction="Forward" displayLabel="Layered Structure" description="Layers (courses) of driveway path." >
             <ECCustomAttributes>
                 <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
             </ECCustomAttributes>
@@ -1080,8 +1146,22 @@
     </ECRelationshipClass>
 
     <ECRelationshipClass typeName="DrivewayPathUsesLayeredStructureType" strength="referencing" modifier="Sealed">
+        <ECCustomAttributes>
+            <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                <Description>DrivewayPathUsesLayeredStructureType is deprecated. Use DrivewayPathEdgeUsesLayeredStructureType instead. </Description>
+            </Deprecated>
+        </ECCustomAttributes>
         <Source multiplicity="(0..*)" roleLabel="uses" polymorphic="false">
             <Class class="DrivewayPath" />
+        </Source>
+        <Target multiplicity="(0..1)" roleLabel="is used by" polymorphic="true">
+            <Class class="LayeredStructureType" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="DrivewayPathEdgeUsesLayeredStructureType" strength="referencing" modifier="Sealed">
+        <Source multiplicity="(0..*)" roleLabel="uses" polymorphic="false">
+            <Class class="DrivewayPathEdge" />
         </Source>
         <Target multiplicity="(0..1)" roleLabel="is used by" polymorphic="true">
             <Class class="LayeredStructureType" />
@@ -1484,6 +1564,10 @@
 
     <ECEntityClass typeName="PropertyArea" modifier="Sealed" displayLabel="Grading Limits" description="Grading Limits">
         <BaseClass>ShapedArea</BaseClass>
+    </ECEntityClass>
+
+    <ECEntityClass typeName="PropertyBoundaryArea" modifier="Sealed" displayLabel="Property Boundary" description="Property boundary. Setbacks are authored per edge on PropertyBoundaryEdge.">
+        <BaseClass>Area</BaseClass>
     </ECEntityClass>
 
     <ECEntityClass typeName="BuildingArea" modifier="Sealed" displayLabel="Building Pad" description="Building Pad">
@@ -2001,7 +2085,15 @@
                 </Deprecated>
             </ECCustomAttributes>
         </ECNavigationProperty>
-        <ECNavigationProperty propertyName="LayeredStructureType" relationshipName="DrivewayPathUsesLayeredStructureType" direction="Forward" displayLabel="Layered Structure Type" />
+        <ECNavigationProperty propertyName="LayeredStructureType" relationshipName="DrivewayPathUsesLayeredStructureType" direction="Forward" displayLabel="Layered Structure Type">
+            <ECCustomAttributes>
+                <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
+                <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                    <Description>LayeredStructureType is deprecated for DrivewayPath. Layered structure types are owned by the path's individual edges. </Description>
+                </Deprecated>
+            </ECCustomAttributes>
+        </ECNavigationProperty>
+
     </ECEntityClass>
 
     <ECEntityClass typeName="ParkingDirectionPath" modifier="Sealed" displayLabel="Parking Direction" description="Parking direction path.">
@@ -2676,7 +2768,7 @@
 
         <ECCustomAttributes>
             <Deprecated xmlns="CoreCustomAttributes.01.00.04">
-                <Description>SurfaceControlOwnsControlElement is no longer used for surface control, use ControlGroupOwnsControlElement instead.</Description>
+                <Description>SurfaceControlOwnsControlElement is no longer used for surface control, use SurfaceControlSetOwnsControlElement instead.</Description>
             </Deprecated>
         </ECCustomAttributes>
 
@@ -2699,22 +2791,22 @@
         </Target>
     </ECRelationshipClass>
 
-    <ECRelationshipClass typeName="ControlGroupHoldsSurfaceControl" modifier="None" strength="referencing" strengthDirection="forward">
+    <ECRelationshipClass typeName="SurfaceControlSetShapesSurface" modifier="None" strength="referencing" strengthDirection="forward">
         <BaseClass>bis:ElementRefersToElements</BaseClass>
 
         <Source multiplicity="(0..1)" roleLabel="holds" polymorphic="false">
-            <Class class="SurfaceControlGroup" />
+            <Class class="SurfaceControlSet" />
         </Source>
         <Target multiplicity="(1..*)" roleLabel="is held by" polymorphic="true">
             <Class class="ISurfaceControl" />
         </Target>
     </ECRelationshipClass>
 
-    <ECRelationshipClass typeName="ControlGroupOwnsControlElement" modifier="Sealed" strength="embedding" strengthDirection="forward">
-        <BaseClass>bis:ElementOwnsChildElements</BaseClass>
+    <ECRelationshipClass typeName="SurfaceControlSetOwnsControlElement" modifier="Sealed" strength="embedding" strengthDirection="forward">
+        <BaseClass>SurfaceControlElementOwnsControlElement</BaseClass>
 
-        <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="true">
-            <Class class="SurfaceControlGroup"/>
+        <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="false">
+            <Class class="SurfaceControlSet"/>
         </Source>
         <Target multiplicity="(0..*)" roleLabel="is owned by" polymorphic="true">
             <Class class="ISurfaceControlElement"/>
@@ -2754,11 +2846,12 @@
         <ECProperty propertyName="IsBreakline" typeName="boolean" description="Indicates whether the stroke is a breakline." displayLabel="Is Breakline" category="SurfaceControl"/>
         <ECProperty propertyName="EmitControlPoints" typeName="boolean" description="Indicates whether the stroke operation emit intermediate control points." displayLabel="Emit Control Points" category="SurfaceControl"/>
         <ECProperty propertyName="ControlPointTypeSource" typeName="IntermediatePointType" description="Specifies the source to derive the intermediate control point type from." displayLabel="Control Point Type Source" category="SurfaceControl"/>
-        <ECProperty propertyName="Resolution" typeName="double" description="Controls the spacing of the XY grid used when generating the triangulation for the interpolated surface." displayLabel="Resolution" category="SurfaceControl" kindOfQuantity="cvu:LENGTH"/>
+        <ECProperty propertyName="Interval" typeName="double" description="Drop interval along the stroke." category="SurfaceControl" kindOfQuantity="cvu:LENGTH"/>
     </ECStructClass>
 
-    <ECEntityClass typeName="SurfaceControlGroup" description="A group that holds surface control objects." displayLabel="Surface Control Group" modifier="Sealed">
-      <BaseClass>bis:InformationRecordElement</BaseClass>
+    <ECEntityClass typeName="SurfaceControlSet" description="A group that holds surface control objects." displayLabel="Surface Control Group" modifier="Sealed">
+        <BaseClass>bis:SpatialLocationElement</BaseClass>
+        <BaseClass>ISurfaceControlElement</BaseClass>
 
         <ECProperty propertyName="Resolution" typeName="double" description="Controls the spacing of the XY grid used when generating the triangulation for the interpolated surface." displayLabel="Resolution" category="SurfaceControl" kindOfQuantity="cvu:LENGTH"/>
     </ECEntityClass>
@@ -3089,6 +3182,10 @@
     </ECEntityClass>
 
     <ECEntityClass typeName="PropertyAreaType" modifier="Sealed" displayLabel="Grading Limit Area Type" description="Grading limit area type.">
+        <BaseClass>bis:SpatialLocationType</BaseClass>
+    </ECEntityClass>
+
+    <ECEntityClass typeName="PropertyBoundaryAreaType" modifier="Sealed" displayLabel="Property Boundary Area Type" description="Property boundary area type.">
         <BaseClass>bis:SpatialLocationType</BaseClass>
     </ECEntityClass>
 
