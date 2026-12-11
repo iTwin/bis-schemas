@@ -3,7 +3,7 @@
 |  * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
 |  * See LICENSE.md in the project root for license terms and full copyright notice.
 ======================================================================================= -->
-<ECSchema schemaName="OpenSite" alias="opnsite" version="01.00.29" xmlns="http://www.bentley.com/schemas/Bentley.ECXML.3.2" displayLabel="OpenSite" description="OpenSite+ application schema.">
+<ECSchema schemaName="OpenSite" alias="opnsite" version="01.00.33" xmlns="http://www.bentley.com/schemas/Bentley.ECXML.3.2" displayLabel="OpenSite" description="OpenSite+ application schema.">
     <ECSchemaReference name="CoreCustomAttributes" version="01.00.03" alias="CoreCA" />
     <ECSchemaReference name="BisCustomAttributes" version="01.00.00" alias="bisCA"/>
     <ECSchemaReference name="BisCore" version="01.00.10" alias="bis" />
@@ -40,12 +40,14 @@
     <PropertyCategory typeName="ShapedEdge_LinkHeight" displayLabel="Wall" priority="0" />
     <PropertyCategory typeName="BuildingEdge_SlopeAway" displayLabel="Grading Slope Away" priority="0" />
     <PropertyCategory typeName="PropertyEdge_Setbacks" displayLabel="Setbacks" priority="0" />
+    <PropertyCategory typeName="PropertyBoundaryEdge_Setbacks" displayLabel="Setbacks" priority="0" />
     <PropertyCategory typeName="CenterlinePathEdge_Grading" displayLabel="Grading" priority="0" />
     <PropertyCategory typeName="CenterlinePathEdge_Drainage" displayLabel="Drainage" priority="0" />
     <PropertyCategory typeName="DrivewayPathEdge_Median" displayLabel="Median" priority="0" />
     <PropertyCategory typeName="DrivewayPathEdge_Crowning" displayLabel="Crowning" priority="0" />
     <PropertyCategory typeName="DrivewayPathFin_Road" displayLabel="Road" priority="0" />
     <PropertyCategory typeName="DrivewayPathFin_Shoulder" displayLabel="Shoulder" priority="0" />
+    <PropertyCategory typeName="DrivewayPathFin_Parcel" displayLabel="Parcel" priority="0" />
     <PropertyCategory typeName="SidewalkPathFin_Sidewalk" displayLabel="Sidewalk" priority="0" />
     <PropertyCategory typeName="PedestrianPathEdge_Path" displayLabel="Path" priority="0" />
     <PropertyCategory typeName="PedestrianPathVertex_Elevation" displayLabel="Elevation" priority="0" />
@@ -70,6 +72,12 @@
     <PropertyCategory typeName="ParcelSetbacksAspect_Setbacks" displayLabel="Setbacks" priority="0" />
     <PropertyCategory typeName="ParcelGradingAspect_Grading" displayLabel="Grading" priority="0" />
     <PropertyCategory typeName="BuildingWallAspect_Walls" displayLabel="Walls" priority="0" />
+    <PropertyCategory typeName="ParcelTemplateAspect_BuildingLayout" displayLabel="Building Layout" priority="0" />
+    <PropertyCategory typeName="ParcelTemplateAspect_Setbacks" displayLabel="Setbacks" priority="0" />
+    <PropertyCategory typeName="ParcelTemplateAspect_Grading" displayLabel="Grading" priority="0" />
+    <PropertyCategory typeName="ParcelTemplateAspect_BuildingWalls" displayLabel="Building Walls" priority="0" />
+    <PropertyCategory typeName="ParcelTemplateAspect_ParcelWalls" displayLabel="Parcel Walls" priority="0" />
+    <PropertyCategory typeName="ParcelTemplateAspect_Layout" displayLabel="Layout" priority="0" />
 
     <PropertyCategory typeName="DrivewayPath_Direction" displayLabel="Direction" priority="0" />
     <PropertyCategory typeName="ParkingRowPath_Parking" displayLabel="Parking" priority="0" />
@@ -81,15 +89,19 @@
     <PropertyCategory typeName="EdgeHatchingAspect_Hatching" displayLabel="Hatching" priority="0" />
     <PropertyCategory typeName="EdgeOnSideParkingAspect_Parking" displayLabel="OnSide Parking" priority="0" />
     <PropertyCategory typeName="EdgeOnSideParkingAspect_Grading" displayLabel="OnSide Parking Grading" priority="0" />
+    <PropertyCategory typeName="EdgeBufferAspect_Buffer" displayLabel="Buffer" priority="0" />
     <PropertyCategory typeName="EdgeStairsAspect_Stairs" displayLabel="Stairs" priority="0" />
 
     <PropertyCategory typeName="SurfaceControl" displayLabel="Surface Control" priority="0" />
 
     <PropertyCategory typeName="EventPoint_Anchor" displayLabel="Event Point" priority="0" />
+    <PropertyCategory typeName="ParcelConnectionPoint_Engine" displayLabel="Connection Point" priority="0" />
     <PropertyCategory typeName="DistanceAnchorAspect_Distance" displayLabel="Distance" priority="0" />
     <PropertyCategory typeName="PercentAnchorAspect_Percent" displayLabel="Percent" priority="0" />
     <PropertyCategory typeName="RayAnchorAspect_Ray" displayLabel="Ray" priority="0" />
     <PropertyCategory typeName="ClosestAnchorAspect_Closest" displayLabel="Closest" priority="0" />
+
+    <ECCustomAttributeClass typeName="DrivewayCrossSectionTemplateProperty" appliesTo="AnyProperty" modifier="Sealed" />
 
     <ECEnumeration typeName="IslandType" backingTypeName="int" isStrict="true" displayLabel="Island Type" description="Describes the parking island construction type.">
         <ECEnumerator value="0" name="UNSET" displayLabel="Not Set" />
@@ -150,6 +162,17 @@
         <ECEnumerator value="0" name="NORMAL" displayLabel="Normal" description="Control vertex that uses a fixed elevation for the spatial interpolation calculation." />
         <ECEnumerator value="1" name="SLOPE" displayLabel="Slope" description="Specialized control vertex that uses slope constraints in the spatial interpolation calculation." />
         <ECEnumerator value="2" name="SLOPEDIRECTION" displayLabel="Slope Direction" description="Specialized control vertex that uses slope constraints along a single direction in the spatial interpolation calculation." />
+    </ECEnumeration>
+
+    <ECEnumeration typeName="SurfaceControlLinearLocationType" backingTypeName="int" isStrict="true" displayLabel="Linear Location Type" description="Specifies how a linearly located point resolves its position relative to its anchor path vertex.">
+        <ECEnumerator value="0" name="FRACTION" displayLabel="Fraction" description="Value is a fraction along the segment from the anchor vertex toward the next (or previous, if negative) vertex." />
+        <ECEnumerator value="1" name="DISTANCE" displayLabel="Distance" description="Value is a signed distance from the anchor vertex along the path tangent at that vertex." />
+    </ECEnumeration>
+
+    <ECEnumeration typeName="SurfaceControlVerticalCurveType" backingTypeName="int" isStrict="true" displayLabel="Vertical Curve Type" description="Specifies the vertical curve geometry applied at a vertical point of intersection.">
+        <ECEnumerator value="0" name="NONE" displayLabel="None" description="Sharp grade break with no vertical curve." />
+        <ECEnumerator value="1" name="PARABOLA" displayLabel="Parabola" description="Symmetric parabolic vertical curve centered on the VPI." />
+        <ECEnumerator value="2" name="CIRCULAR_ARC" displayLabel="Circular Arc" description="Circular vertical arc tangent to the incoming and outgoing grades at the VPI." />
     </ECEnumeration>
 
     <!-- Not to be confused with a SITEOPS 'side' object, this enum dictates if the left or right side of the bay is to be overridden -->
@@ -280,6 +303,56 @@
         </Target>
     </ECRelationshipClass>
 
+    <ECRelationshipClass typeName="ParcelingAreaBoundaryCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
+        <BaseClass>CategorySymbolizesClassification</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
+            <Class class="bis:Category" />
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is symbolized by" polymorphic="false">
+            <Class class="clsf:Classification" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="PropertyBoundaryCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
+        <BaseClass>CategorySymbolizesClassification</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
+            <Class class="bis:Category" />
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is symbolized by" polymorphic="false">
+            <Class class="clsf:Classification" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="BuildingSetbackCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
+        <BaseClass>CategorySymbolizesClassification</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
+            <Class class="bis:Category" />
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is symbolized by" polymorphic="false">
+            <Class class="clsf:Classification" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="ParkingSetbackCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
+        <BaseClass>CategorySymbolizesClassification</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
+            <Class class="bis:Category" />
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is symbolized by" polymorphic="false">
+            <Class class="clsf:Classification" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="ParcelSetbackCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
+        <BaseClass>CategorySymbolizesClassification</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
+            <Class class="bis:Category" />
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is symbolized by" polymorphic="false">
+            <Class class="clsf:Classification" />
+        </Target>
+    </ECRelationshipClass>
+
     <ECRelationshipClass typeName="PadBoundaryCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
         <BaseClass>CategorySymbolizesClassification</BaseClass>
         <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
@@ -290,7 +363,47 @@
         </Target>
     </ECRelationshipClass>
 
+    <ECRelationshipClass typeName="EasementBoundaryCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
+        <BaseClass>CategorySymbolizesClassification</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
+            <Class class="bis:Category" />
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is symbolized by" polymorphic="false">
+            <Class class="clsf:Classification" />
+        </Target>
+    </ECRelationshipClass>
+
     <ECRelationshipClass typeName="FlowLineCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
+        <BaseClass>CategorySymbolizesClassification</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
+            <Class class="bis:Category" />
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is symbolized by" polymorphic="false">
+            <Class class="clsf:Classification" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="PhysicalCoursesCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
+        <BaseClass>CategorySymbolizesClassification</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
+            <Class class="bis:Category" />
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is symbolized by" polymorphic="false">
+            <Class class="clsf:Classification" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="PhysicalCurbsCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
+        <BaseClass>CategorySymbolizesClassification</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
+            <Class class="bis:Category" />
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is symbolized by" polymorphic="false">
+            <Class class="clsf:Classification" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="PhysicalWallsCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
         <BaseClass>CategorySymbolizesClassification</BaseClass>
         <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
             <Class class="bis:Category" />
@@ -311,6 +424,36 @@
     </ECRelationshipClass>
 
     <ECRelationshipClass typeName="EdgeOfGutterCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
+        <BaseClass>CategorySymbolizesClassification</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
+            <Class class="bis:Category" />
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is symbolized by" polymorphic="false">
+            <Class class="clsf:Classification" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="TopFaceOfWallCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
+        <BaseClass>CategorySymbolizesClassification</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
+            <Class class="bis:Category" />
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is symbolized by" polymorphic="false">
+            <Class class="clsf:Classification" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="TopOfFooterCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
+        <BaseClass>CategorySymbolizesClassification</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
+            <Class class="bis:Category" />
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is symbolized by" polymorphic="false">
+            <Class class="clsf:Classification" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="BottomOfWallCategorySymbolizesClassification" strength="referencing" modifier="Sealed">
         <BaseClass>CategorySymbolizesClassification</BaseClass>
         <Source multiplicity="(0..1)" roleLabel="symbolizes" polymorphic="true">
             <Class class="bis:Category" />
@@ -511,8 +654,15 @@
         <ECProperty propertyName="IslandWidth" minimumValue="0" maximumValue="304.8" typeName="double" category="ParkingIslandVertex_Island" kindOfQuantity="cvu:LENGTH" displayLabel="Island Width" description="Defines the island override for it's width." />
     </ECEntityClass>
 
-    <ECEntityClass typeName="EventPoint" modifier="Sealed" displayLabel="Event Point" description="A rule-driven point along a wire that resolves to a location each solve, subdividing the affected side into spans.">
+    <ECEntityClass typeName="EventPoint" displayLabel="Event Point" description="A rule-driven point along a wire that resolves to a location each solve, subdividing the affected side into spans.">
         <BaseClass>Vertex</BaseClass>
+    </ECEntityClass>
+
+    <ECEntityClass typeName="ParcelConnectionPoint" modifier="Sealed" displayLabel="Parcel Connection Point" description="An event point on a parceling area boundary that marks where a driveway connects, used as an input to the AI auto-subdivide engine.">
+        <BaseClass>EventPoint</BaseClass>
+
+        <ECProperty propertyName="Direction" minimumValue="-3.141592653589793" maximumValue="3.141592653589793" typeName="double" kindOfQuantity="cvu:ANGLE" category="ParcelConnectionPoint_Engine" displayLabel="Direction" description="Optional hint for the AI engine: the absolute world direction of the connection, in radians, measured counter-clockwise from the +X axis. When unset, the engine decides." />
+        <ECProperty propertyName="DistanceBeforeIntersection" minimumValue="0" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelConnectionPoint_Engine" displayLabel="Distance Before Intersection" description="Optional hint for the AI engine: the distance, in meters, to travel from this point before the connection may intersect another. When unset, the engine decides." />
     </ECEntityClass>
 
     <ECEntityClass typeName="ParametricAnchorAspect" modifier="Abstract" displayLabel="Parametric Anchor" description="Base for the authored anchor-rule parameters of an EventPoint; the concrete subclass identifies the anchor mode.">
@@ -554,7 +704,7 @@
 
     <ECRelationshipClass typeName="EventPointOwnsParametricAnchorAspect" modifier="Sealed" strength="embedding">
         <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
-        <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="false">
+        <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="true">
             <Class class="EventPoint" />
         </Source>
         <Target multiplicity="(0..1)" roleLabel="is owned by" polymorphic="true">
@@ -637,6 +787,14 @@
         </ECProperty>
     </ECEntityClass>
 
+    <ECEntityClass typeName="PropertyBoundaryEdge" modifier="Sealed" displayLabel="Property Boundary Edge" description="Edge of a property boundary, carrying the setbacks that apply along that edge.">
+        <BaseClass>AreaEdge</BaseClass>
+
+        <ECProperty propertyName="BuildingSetback" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="PropertyBoundaryEdge_Setbacks" displayLabel="Building Setback" description="Minimum distance between buildings and this edge." />
+        <ECProperty propertyName="ParkingSetback" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="PropertyBoundaryEdge_Setbacks" displayLabel="Parking Setback" description="Minimum distance between parking and this edge." />
+        <ECProperty propertyName="ParcelSetback" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="PropertyBoundaryEdge_Setbacks" displayLabel="Parcel Setback" description="Minimum distance between parcels and this edge." />
+    </ECEntityClass>
+
     <ECEntityClass typeName="BuildingEdge" modifier="Sealed" displayLabel="Building Pad Edge">
         <BaseClass>ShapedEdge</BaseClass>
 
@@ -695,7 +853,7 @@
             <ECCustomAttributes>
                 <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
                 <Deprecated xmlns="CoreCustomAttributes.01.00.03">
-                    <Description>SurfaceType is deprecated for CenterlinePathEdge (course information is held in the LayeredStructureType property in the parent path) </Description>
+                    <Description>SurfaceType is deprecated for CenterlinePathEdge (course information is held in the LayeredStructureType property) </Description>
                 </Deprecated>
             </ECCustomAttributes>
         </ECProperty>
@@ -703,10 +861,11 @@
             <ECCustomAttributes>
                 <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
                 <Deprecated xmlns="CoreCustomAttributes.01.00.03">
-                    <Description>SurfaceDepth is deprecated for CenterlinePathEdge (course information is held in the LayeredStructureType property in the parent path) </Description>
+                    <Description>SurfaceDepth is deprecated for CenterlinePathEdge (course information is held in the LayeredStructureType property) </Description>
                 </Deprecated>
             </ECCustomAttributes>
         </ECProperty>
+    
         <ECProperty propertyName="MinZ" minimumValue="-304.8" maximumValue="9144" typeName="double" kindOfQuantity="cvu:LENGTH" category="CenterlinePathEdge_Grading" displayLabel="Min. Elevation" description="Minimum design elevation for path." />
         <ECProperty propertyName="MaxZ" minimumValue="-304.8" maximumValue="9144" typeName="double" kindOfQuantity="cvu:LENGTH" category="CenterlinePathEdge_Grading" displayLabel="Max. Elevation" description="Maximum design elevation for path." />
 
@@ -718,19 +877,35 @@
         <BaseClass>bis:IParentElement</BaseClass>
 
         <ECProperty propertyName="MedianType" typeName="SurfaceType" category="DrivewayPathEdge_Median" displayLabel="Type" description="Median type along path." >
-        <ECCustomAttributes>
+            <ECCustomAttributes>
                 <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
                 <Deprecated xmlns="CoreCustomAttributes.01.00.03">
                     <Description>MedianType is deprecated for DrivewayPathEdge (course information is held in the MedianLayeredStructureType property) </Description>
                 </Deprecated>
             </ECCustomAttributes>
         </ECProperty>
-        <ECProperty propertyName="MedianWidth" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH"  category="DrivewayPathEdge_Median" displayLabel="Width" description="Median width for path." />
-        <ECNavigationProperty propertyName="MedianLayeredStructureType" relationshipName="DrivewayPathEdgeUsesMedianLayeredStructureType" direction="Forward" category="DrivewayPathEdge_Median" displayLabel="Median Layered Structure" description="Layers (courses) of median." />
+        <ECProperty propertyName="MedianWidth" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH"  category="DrivewayPathEdge_Median" displayLabel="Width" description="Median width for path.">
+            <ECCustomAttributes>
+                <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
+            </ECCustomAttributes>
+        </ECProperty>
+        <ECNavigationProperty propertyName="MedianLayeredStructureType" relationshipName="DrivewayPathEdgeUsesMedianLayeredStructureType" direction="Forward" category="DrivewayPathEdge_Median" displayLabel="Median Layered Structure" description="Layers (courses) of median." >
+            <ECCustomAttributes>
+                <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
+            </ECCustomAttributes>
+        </ECNavigationProperty>
+
+        <ECNavigationProperty propertyName="LayeredStructureType" relationshipName="DrivewayPathEdgeUsesLayeredStructureType" category="CenterlinePathEdge_Grading" direction="Forward" displayLabel="Layered Structure" description="Layers (courses) of driveway path." >
+            <ECCustomAttributes>
+                <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
+            </ECCustomAttributes>
+        </ECNavigationProperty>
 
         <ECProperty propertyName="CrowningType" typeName="CrownType" category="DrivewayPathEdge_Crowning" displayLabel="Crown Type" description="Type of crown design for path." />
         <ECProperty propertyName="KValueSag" minimumValue="0" maximumValue="1000" typeName="double" category="DrivewayPathEdge_Crowning" displayLabel="Sag K Value" description="Design K-Value for sag vertical curves." />
         <ECProperty propertyName="KValueSummit" minimumValue="0" maximumValue="1000" typeName="double" category="DrivewayPathEdge_Crowning" displayLabel="Crest K Value" description="Design K-Value for crest vertical curves." />
+
+        <ECNavigationProperty propertyName="EdgeCrossSectionTemplate" relationshipName="DrivewayPathEdgeIsSeededByCrossSectionTemplate" direction="Forward" displayLabel="Template" description="Edge cross-section template this driveway edge is seeded from." />
     </ECEntityClass>
 
     <ECEntityClass typeName="DrivewayPathFin" modifier="Sealed" displayLabel="Driveway Fin" description="One of two sides to a Driveway Path Edge.">
@@ -746,15 +921,46 @@
             </ECCustomAttributes>
         </ECProperty>
 
-        <ECProperty propertyName="CrossSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="DrivewayPathFin_Road" displayLabel="Cross Slope" description="Cross slope for this side of driveway." />
-        <ECProperty propertyName="DrivewayWidth" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="DrivewayPathFin_Road" displayLabel="Driveway Width" description="Driveway width on this side." />
+        <ECProperty propertyName="CrossSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="DrivewayPathFin_Road" displayLabel="Cross Slope" description="Cross slope for this side of driveway.">
+            <ECCustomAttributes>
+                <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
+            </ECCustomAttributes>
+        </ECProperty>
+        <ECProperty propertyName="DrivewayWidth" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="DrivewayPathFin_Road" displayLabel="Driveway Width" description="Driveway width on this side.">
+            <ECCustomAttributes>
+                <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
+            </ECCustomAttributes>
+        </ECProperty>
 
         <ECProperty propertyName="ShoulderWidth" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="DrivewayPathFin_Shoulder" displayLabel="Shoulder Width" description="Width of shoulder on this side of driveway." />
         <ECProperty propertyName="ShoulderSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="DrivewayPathFin_Shoulder" displayLabel="Shoulder Slope" description="Slope of shoulder on this side of driveway." />
         <ECProperty propertyName="DitchOffset" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="DrivewayPathFin_Shoulder" displayLabel="Ditch Offset" description="Offset to ditch on this side of driveway." />
         <ECProperty propertyName="DitchSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="DrivewayPathFin_Shoulder" displayLabel="Ditch Slope" description="Ditch slope for this side of driveway." />
 
-        <ECNavigationProperty propertyName="CurbType" relationshipName="DrivewayPathFinUsesCurbType" direction="Forward" displayLabel="Curb Type" />
+        <ECProperty propertyName="ParcelPriority" minimumValue="-100" maximumValue="100" typeName="int" category="DrivewayPathFin_Parcel" displayLabel="Parcel Priority" description="Overrides frontage-based ordering to control which fins the parceling algorithm favors when generating parcels; higher values take precedence." />
+        <ECProperty propertyName="ParcelROWOffset" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="DrivewayPathFin_Parcel" displayLabel="Right-of-Way Offset" description="Right of way offset on this side of driveway." />
+        <ECProperty propertyName="ParcelROWRadius" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="DrivewayPathFin_Parcel" displayLabel="Right-of-Way Radius" description="Right of way radius on this side of driveway." />
+        <ECNavigationProperty propertyName="ParcelSeed" relationshipName="DrivewayPathFinIsSeededByParcelTemplateType" direction="Forward" displayLabel="Parcel Template" description="The ParcelTemplateType most recently applied to this fin's ParcelTemplateAspect overrides. Absent means no template; an empty aspect overrides nothing." />
+
+        <ECNavigationProperty propertyName="CurbType" relationshipName="DrivewayPathFinUsesCurbType" direction="Forward" displayLabel="Curb Type">
+            <ECCustomAttributes>
+                <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
+                <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
+                <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                    <Description>CurbType is deprecated for DrivewayPathFin. Curb types are now authored via InnerCurb and OuterCurb on DrivewayPathFin. </Description>
+                </Deprecated>
+            </ECCustomAttributes>
+        </ECNavigationProperty>
+        <ECNavigationProperty propertyName="InnerCurb" relationshipName="DrivewayPathFinUsesInnerCurbType" direction="Forward" displayLabel="Inner Curb" description="Curb type for the inner curb on this side of the driveway, nearest the median.">
+            <ECCustomAttributes>
+                <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
+            </ECCustomAttributes>
+        </ECNavigationProperty>
+        <ECNavigationProperty propertyName="OuterCurb" relationshipName="DrivewayPathFinUsesOuterCurbType" direction="Forward" displayLabel="Outer Curb" description="Curb type for the outer curb on this side of the driveway, away from the median.">
+            <ECCustomAttributes>
+                <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
+            </ECCustomAttributes>
+        </ECNavigationProperty>
     </ECEntityClass>
 
     <ECEntityClass typeName="DrivewayTransition" modifier="Sealed" displayLabel="Transition">
@@ -815,7 +1021,7 @@
     <ECRelationshipClass typeName="DrivewayPathUsesCurbType" strength="referencing" modifier="Sealed">
         <ECCustomAttributes>
             <Deprecated xmlns="CoreCustomAttributes.01.00.03">
-                <Description>DrivewayPathUsesCurbType is deprecated. Curb type is now authored per-edge via DrivewayPathFinUsesCurbType. </Description>
+                <Description>DrivewayPathUsesCurbType is deprecated. Curb types are now authored via InnerCurb and OuterCurb on DrivewayPathFin. </Description>
             </Deprecated>
         </ECCustomAttributes>
         <Source multiplicity="(0..*)" roleLabel="uses" polymorphic="false">
@@ -928,6 +1134,11 @@
     </ECRelationshipClass>
 
     <ECRelationshipClass typeName="DrivewayPathFinUsesCurbType" strength="referencing" modifier="Sealed">
+        <ECCustomAttributes>
+            <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                <Description>DrivewayPathFinUsesCurbType is deprecated. Use DrivewayPathFinUsesInnerCurbType and DrivewayPathFinUsesOuterCurbType instead. </Description>
+            </Deprecated>
+        </ECCustomAttributes>
         <Source multiplicity="(0..*)" roleLabel="uses" polymorphic="false">
             <Class class="DrivewayPathFin" />
         </Source>
@@ -946,8 +1157,22 @@
     </ECRelationshipClass>
 
     <ECRelationshipClass typeName="DrivewayPathUsesLayeredStructureType" strength="referencing" modifier="Sealed">
+        <ECCustomAttributes>
+            <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                <Description>DrivewayPathUsesLayeredStructureType is deprecated. Use DrivewayPathEdgeUsesLayeredStructureType instead. </Description>
+            </Deprecated>
+        </ECCustomAttributes>
         <Source multiplicity="(0..*)" roleLabel="uses" polymorphic="false">
             <Class class="DrivewayPath" />
+        </Source>
+        <Target multiplicity="(0..1)" roleLabel="is used by" polymorphic="true">
+            <Class class="LayeredStructureType" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="DrivewayPathEdgeUsesLayeredStructureType" strength="referencing" modifier="Sealed">
+        <Source multiplicity="(0..*)" roleLabel="uses" polymorphic="false">
+            <Class class="DrivewayPathEdge" />
         </Source>
         <Target multiplicity="(0..1)" roleLabel="is used by" polymorphic="true">
             <Class class="LayeredStructureType" />
@@ -963,9 +1188,27 @@
         </Target>
     </ECRelationshipClass>
 
+    <ECRelationshipClass typeName="DrivewayPathEdgeIsSeededByCrossSectionTemplate" strength="referencing" modifier="Sealed">
+        <Source multiplicity="(0..*)" roleLabel="is seeded by" polymorphic="false">
+            <Class class="DrivewayPathEdge" />
+        </Source>
+        <Target multiplicity="(0..1)" roleLabel="seeds" polymorphic="false">
+            <Class class="DrivewayEdgeCrossSectionTemplate" />
+        </Target>
+    </ECRelationshipClass>
+
     <ECRelationshipClass typeName="EdgeSidewalkAspectUsesLayeredStructureType" strength="referencing" modifier="Sealed">
         <Source multiplicity="(0..*)" roleLabel="uses" polymorphic="false">
             <Class class="EdgeSidewalkAspect" />
+        </Source>
+        <Target multiplicity="(0..1)" roleLabel="is used by" polymorphic="true">
+            <Class class="LayeredStructureType" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="EdgeBufferAspectUsesLayeredStructureType" strength="referencing" modifier="Sealed">
+        <Source multiplicity="(0..*)" roleLabel="uses" polymorphic="false">
+            <Class class="EdgeBufferAspect" />
         </Source>
         <Target multiplicity="(0..1)" roleLabel="is used by" polymorphic="true">
             <Class class="LayeredStructureType" />
@@ -1223,7 +1466,7 @@
         <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="true">
             <Class class="Wire" />
         </Source>
-        <Target multiplicity="(0..*)" roleLabel="is owned by" polymorphic="false">
+        <Target multiplicity="(0..*)" roleLabel="is owned by" polymorphic="true">
             <Class class="EventPoint" />
         </Target>
     </ECRelationshipClass>
@@ -1316,7 +1559,14 @@
         </ECProperty>
         <ECProperty propertyName="RunoffCoefficient" minimumValue="0" maximumValue="1" typeName="double" category="ShapedArea_Surface" displayLabel="Runoff Coefficient" description="Runoff coefficient for area." />
 
-        <ECProperty propertyName="FixedSlope" minimumValue="-10" maximumValue="10" typeName="double" category="ShapedArea_Constraints" kindOfQuantity="cvu:SLOPE" displayLabel="Fixed Slope" description="Fixed design slope for area." />
+        <ECProperty propertyName="FixedSlope" minimumValue="-10" maximumValue="10" typeName="double" category="ShapedArea_Constraints" kindOfQuantity="cvu:SLOPE" displayLabel="Fixed Slope" description="Fixed design slope for area.">
+            <ECCustomAttributes>
+                <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
+                <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                    <Description>FixedSlope is deprecated for ShapedArea. This functionality does not exist in SITEOPS. </Description>
+                </Deprecated>
+            </ECCustomAttributes>
+        </ECProperty>
         <ECProperty propertyName="MinSlope" minimumValue="-10" maximumValue="10" typeName="double" category="ShapedArea_Constraints" kindOfQuantity="cvu:SLOPE" displayLabel="Min. Slope" description="Minimum design slope for area." />
         <ECProperty propertyName="MaxSlope" minimumValue="-10" maximumValue="10" typeName="double" category="ShapedArea_Constraints" kindOfQuantity="cvu:SLOPE" displayLabel="Max. Slope" description="Maximum design slope for area." />
         <ECProperty propertyName="MinZ" minimumValue="-304.8" maximumValue="9144" typeName="double" category="ShapedArea_Constraints" kindOfQuantity="cvu:LENGTH" displayLabel="Min. Elevation" description="Minimum design elevation for area." />
@@ -1325,6 +1575,10 @@
 
     <ECEntityClass typeName="PropertyArea" modifier="Sealed" displayLabel="Grading Limits" description="Grading Limits">
         <BaseClass>ShapedArea</BaseClass>
+    </ECEntityClass>
+
+    <ECEntityClass typeName="PropertyBoundaryArea" modifier="Sealed" displayLabel="Property Boundary" description="Property boundary. Setbacks are authored per edge on PropertyBoundaryEdge.">
+        <BaseClass>Area</BaseClass>
     </ECEntityClass>
 
     <ECEntityClass typeName="BuildingArea" modifier="Sealed" displayLabel="Building Pad" description="Building Pad">
@@ -1346,9 +1600,33 @@
     <ECEntityClass typeName="EasementArea" modifier="Sealed" displayLabel="Easement Area" description="Easement area.">
         <BaseClass>ShapedArea</BaseClass>
 
-        <ECProperty propertyName="AllowParking" typeName="boolean" category="EasementArea_Layout" displayLabel="Allow Parking" description="Allow parking to be laid out inside this easement area." />
-        <ECProperty propertyName="AllowSidewalk" typeName="boolean" category="EasementArea_Layout" displayLabel="Allow Sidewalk" description="Allow sidewalks to be laid out inside this easement area." />
-        <ECProperty propertyName="AllowParcels" typeName="boolean" category="EasementArea_Layout" displayLabel="Allow Parcels" description="Allow parcels to be laid out inside this easement area." />
+        <ECProperty propertyName="ParkingAllowed" typeName="boolean" category="EasementArea_Layout" displayLabel="Allow Parking" description="Allow parking to be laid out inside this easement area." />
+        <ECProperty propertyName="SidewalkAllowed" typeName="boolean" category="EasementArea_Layout" displayLabel="Allow Sidewalk" description="Allow sidewalks to be laid out inside this easement area." />
+        <ECProperty propertyName="ParcelAllowed" typeName="boolean" category="EasementArea_Layout" displayLabel="Allow Parcels" description="Allow parcels to be laid out inside this easement area." />
+        <ECProperty propertyName="AllowParking" typeName="boolean" category="EasementArea_Layout" displayLabel="Allow Parking (Deprecated)" description="Allow parking to be laid out inside this easement area.">
+            <ECCustomAttributes>
+                <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
+                <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                    <Description>AllowParking is deprecated for EasementArea. Use ParkingAllowed instead. </Description>
+                </Deprecated>
+            </ECCustomAttributes>
+        </ECProperty>
+        <ECProperty propertyName="AllowSidewalk" typeName="boolean" category="EasementArea_Layout" displayLabel="Allow Sidewalk (Deprecated)" description="Allow sidewalks to be laid out inside this easement area.">
+            <ECCustomAttributes>
+                <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
+                <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                    <Description>AllowSidewalk is deprecated for EasementArea. Use SidewalkAllowed instead. </Description>
+                </Deprecated>
+            </ECCustomAttributes>
+        </ECProperty>
+        <ECProperty propertyName="AllowParcels" typeName="boolean" category="EasementArea_Layout" displayLabel="Allow Parcels (Deprecated)" description="Allow parcels to be laid out inside this easement area.">
+            <ECCustomAttributes>
+                <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
+                <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                    <Description>AllowParcels is deprecated for EasementArea. Use ParcelAllowed instead. </Description>
+                </Deprecated>
+            </ECCustomAttributes>
+        </ECProperty>
     </ECEntityClass>
 
     <ECEntityClass typeName="ParkingArea" modifier="Sealed" displayLabel="Parking Area" description="Parking Area">
@@ -1501,15 +1779,58 @@
             </ECCustomAttributes>
         </ECProperty>
 
-        <ECProperty propertyName="MinParcelSurface" minimumValue="0" maximumValue="92903.04" typeName="double" kindOfQuantity="cvu:AREA" category="LayoutParcelingArea_ParcelLayout" displayLabel="Min. Parcel Surface" description="Minimum parcel surface area." />
-        <ECProperty propertyName="MaxParcelDepth" minimumValue="0" maximumValue="3048" typeName="double" kindOfQuantity="cvu:LENGTH" category="LayoutParcelingArea_ParcelLayout" displayLabel="Max. Parcel Depth" description="Maximum parcel depth." />
-        <ECProperty propertyName="MinParcelFrontage" minimumValue="0" maximumValue="3048" typeName="double" kindOfQuantity="cvu:LENGTH" category="LayoutParcelingArea_ParcelLayout" displayLabel="Min. Parcel Frontage" description="Minimum parcel frontage." />
-        <ECProperty propertyName="ParcelFrontageOffset" minimumValue="0" maximumValue="3048" typeName="double" kindOfQuantity="cvu:LENGTH" category="LayoutParcelingArea_ParcelLayout" displayLabel="Frontage Offset" description="Frontage offset." />
-        <ECProperty propertyName="BackYardDepth" minimumValue="0" maximumValue="3048" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelGradingAspect_Grading" displayLabel="Back Yard Depth" description="Back yard depth." />
+        <ECProperty propertyName="MinParcelSurface" minimumValue="0" maximumValue="92903.04" typeName="double" kindOfQuantity="cvu:AREA" category="LayoutParcelingArea_ParcelLayout" displayLabel="Min. Parcel Surface" description="Minimum parcel surface area.">
+            <ECCustomAttributes>
+                <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
+                <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                    <Description>MinParcelSurface is deprecated for LayoutParcelingArea. Use the ParcelTemplateAspect instead. </Description>
+                </Deprecated>
+            </ECCustomAttributes>
+        </ECProperty>
+        <ECProperty propertyName="MaxParcelDepth" minimumValue="0" maximumValue="3048" typeName="double" kindOfQuantity="cvu:LENGTH" category="LayoutParcelingArea_ParcelLayout" displayLabel="Max. Parcel Depth" description="Maximum parcel depth.">
+            <ECCustomAttributes>
+                <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
+                <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                    <Description>MaxParcelDepth is deprecated for LayoutParcelingArea. Use the ParcelTemplateAspect instead. </Description>
+                </Deprecated>
+            </ECCustomAttributes>
+        </ECProperty>
+        <ECProperty propertyName="MinParcelFrontage" minimumValue="0" maximumValue="3048" typeName="double" kindOfQuantity="cvu:LENGTH" category="LayoutParcelingArea_ParcelLayout" displayLabel="Min. Parcel Frontage" description="Minimum parcel frontage.">
+            <ECCustomAttributes>
+                <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
+                <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                    <Description>MinParcelFrontage is deprecated for LayoutParcelingArea. Use the ParcelTemplateAspect instead. </Description>
+                </Deprecated>
+            </ECCustomAttributes>
+        </ECProperty>
+        <ECProperty propertyName="ParcelFrontageOffset" minimumValue="0" maximumValue="3048" typeName="double" kindOfQuantity="cvu:LENGTH" category="LayoutParcelingArea_ParcelLayout" displayLabel="Frontage Offset" description="Frontage offset.">
+            <ECCustomAttributes>
+                <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
+                <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                    <Description>ParcelFrontageOffset is deprecated for LayoutParcelingArea. Use the ParcelTemplateAspect instead. </Description>
+                </Deprecated>
+            </ECCustomAttributes>
+        </ECProperty>
+        <ECProperty propertyName="BackYardDepth" minimumValue="0" maximumValue="3048" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelGradingAspect_Grading" displayLabel="Back Yard Depth" description="Back yard depth.">
+            <ECCustomAttributes>
+                <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
+                <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                    <Description>BackYardDepth is deprecated for LayoutParcelingArea. Use the ParcelTemplateAspect instead. </Description>
+                </Deprecated>
+            </ECCustomAttributes>
+        </ECProperty>
+
+        <ECNavigationProperty propertyName="ParcelSeed" relationshipName="LayoutParcelingAreaIsSeededByParcelTemplateType" direction="Forward" displayLabel="Template" description="The ParcelTemplateType most recently applied to this area's ParcelTemplateAspect. Applying a template is a one-time copy; the aspect may diverge from it afterwards." />
     </ECEntityClass>
 
     <ECEntityClass typeName="ParcelBuildingAspect" modifier="Sealed" displayLabel="Building Aspect">
         <BaseClass>bis:ElementUniqueAspect</BaseClass>
+        <ECCustomAttributes>
+            <HiddenClass xmlns="CoreCustomAttributes.01.00.03" />
+            <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                <Description>ParcelBuildingAspect is deprecated. Use the ParcelTemplateAspect instead.</Description>
+            </Deprecated>
+        </ECCustomAttributes>
 
         <ECProperty propertyName="BuildingWidth" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelBuildingAspect_BuildingLayout" displayLabel="Building Width" description="Width of the building on the parcel." />
         <ECProperty propertyName="BuildingDepth" minimumValue="0" maximumValue="30.48" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelBuildingAspect_BuildingLayout" displayLabel="Building Depth" description="Depth of the building on the parcel." />
@@ -1517,6 +1838,12 @@
 
     <ECEntityClass typeName="ParcelSetbacksAspect" modifier="Sealed" displayLabel="Setbacks">
         <BaseClass>bis:ElementUniqueAspect</BaseClass>
+        <ECCustomAttributes>
+            <HiddenClass xmlns="CoreCustomAttributes.01.00.03" />
+            <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                <Description>ParcelSetbacksAspect is deprecated. Use the ParcelTemplateAspect instead.</Description>
+            </Deprecated>
+        </ECCustomAttributes>
 
         <ECProperty propertyName="FrontSetback" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelSetbacksAspect_Setbacks" displayLabel="Front" description="Front setback distance." />
         <ECProperty propertyName="SideSetback" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelSetbacksAspect_Setbacks" displayLabel="Side" description="Side setback distance." />
@@ -1525,6 +1852,12 @@
 
     <ECEntityClass typeName="ParcelGradingAspect" modifier="Sealed" displayLabel="Parcel Grading">
         <BaseClass>bis:ElementUniqueAspect</BaseClass>
+        <ECCustomAttributes>
+            <HiddenClass xmlns="CoreCustomAttributes.01.00.03" />
+            <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                <Description>ParcelGradingAspect is deprecated. Use the ParcelTemplateAspect instead.</Description>
+            </Deprecated>
+        </ECCustomAttributes>
 
         <ECProperty propertyName="MinFrontYardSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="ParcelGradingAspect_Grading" displayLabel="Min. Front Yard Slope" description="Minimum front yard slope." />
         <ECProperty propertyName="MaxFrontYardSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="ParcelGradingAspect_Grading" displayLabel="Max. Front Yard Slope" description="Maximum front yard slope." />
@@ -1538,6 +1871,12 @@
 
     <ECEntityClass typeName="BuildingWallAspect" modifier="Sealed" displayLabel="Building Wall">
         <BaseClass>bis:ElementUniqueAspect</BaseClass>
+        <ECCustomAttributes>
+            <HiddenClass xmlns="CoreCustomAttributes.01.00.03" />
+            <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                <Description>BuildingWallAspect is deprecated. Use the ParcelTemplateAspect instead.</Description>
+            </Deprecated>
+        </ECCustomAttributes>
 
         <ECProperty propertyName="BuildingWallFront" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="BuildingWallAspect_Walls" displayLabel="Front" description="Building wall front offset." />
         <ECProperty propertyName="BuildingWallBack" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="BuildingWallAspect_Walls" displayLabel="Back" description="Building wall back offset." />
@@ -1545,8 +1884,53 @@
         <ECProperty propertyName="BuildingWallRight" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="BuildingWallAspect_Walls" displayLabel="Right" description="Building wall right offset." />
     </ECEntityClass>
 
+    <ECEntityClass typeName="ParcelTemplateAspect" modifier="Sealed" displayLabel="Parcel Template" description="Consolidated parcel template parameters, shared by LayoutParcelingArea and DrivewayPathFin.">
+        <BaseClass>bis:ElementUniqueAspect</BaseClass>
+
+        <ECProperty propertyName="BuildingWidth" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_BuildingLayout" displayLabel="Building Width" description="Width of the building on the parcel." />
+        <ECProperty propertyName="BuildingDepth" minimumValue="0" maximumValue="30.48" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_BuildingLayout" displayLabel="Building Depth" description="Depth of the building on the parcel." />
+        <ECProperty propertyName="HasBuilding" typeName="boolean" category="ParcelTemplateAspect_BuildingLayout" displayLabel="Has Building" description="Whether the template represents an actual building. When false, the same footprint is treated as a generic pad." />
+        <ECProperty propertyName="BuildingAwaySlopeDistance" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_BuildingLayout" displayLabel="Away Slope Distance" description="Horizontal distance away from the building over which slope-away grading is enforced." />
+        <ECProperty propertyName="MinBuildingAwaySlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="ParcelTemplateAspect_BuildingLayout" displayLabel="Min. Away Slope" description="Minimum slope required within the away slope distance band." />
+
+        <ECProperty propertyName="BuildingSetbackFront" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_Setbacks" displayLabel="Front" description="Front setback distance." />
+        <ECProperty propertyName="BuildingSetbackSides" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_Setbacks" displayLabel="Side" description="Side setback distance." />
+        <ECProperty propertyName="BuildingSetbackBack" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_Setbacks" displayLabel="Back" description="Back setback distance." />
+
+        <ECProperty propertyName="MinFrontYardSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="ParcelTemplateAspect_Grading" displayLabel="Min. Front Yard Slope" description="Minimum front yard slope." />
+        <ECProperty propertyName="MaxFrontYardSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="ParcelTemplateAspect_Grading" displayLabel="Max. Front Yard Slope" description="Maximum front yard slope." />
+        <ECProperty propertyName="MinSideYardSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="ParcelTemplateAspect_Grading" displayLabel="Min. Side Yard Slope" description="Minimum side yard slope." />
+        <ECProperty propertyName="MaxSideYardSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="ParcelTemplateAspect_Grading" displayLabel="Max. Side Yard Slope" description="Maximum side yard slope." />
+        <ECProperty propertyName="MinBackYardSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="ParcelTemplateAspect_Grading" displayLabel="Min. Back Yard Slope" description="Minimum back yard slope." />
+        <ECProperty propertyName="MaxBackYardSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="ParcelTemplateAspect_Grading" displayLabel="Max. Back Yard Slope" description="Maximum back yard slope." />
+        <ECProperty propertyName="MinTieInSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="ParcelTemplateAspect_Grading" displayLabel="Min. Tie-In Slope" description="Minimum tie-in slope." />
+        <ECProperty propertyName="MaxTieInSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="ParcelTemplateAspect_Grading" displayLabel="Max. Tie-In Slope" description="Maximum tie-in slope." />
+        <ECProperty propertyName="MinBuildingZToRoad" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_Grading" displayLabel="Min. Elevation Above Road" description="Minimum height the building pad must sit above the front road elevation (0 = at road grade, 0.61 m = 2 ft above). Unset means unconstrained." />
+        <ECProperty propertyName="BackYardDepth" minimumValue="0" maximumValue="3048" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_Grading" displayLabel="Back Yard Depth" description="Back yard depth." />
+
+        <ECProperty propertyName="BuildingFrontWall" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_BuildingWalls" displayLabel="Building Front" description="Wall along the building footprint's front edge." />
+        <ECProperty propertyName="BuildingBackWall" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_BuildingWalls" displayLabel="Building Back" description="Wall along the building footprint's back edge." />
+        <ECProperty propertyName="BuildingLeftWall" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_BuildingWalls" displayLabel="Building Left" description="Wall along the building footprint's left edge." />
+        <ECProperty propertyName="BuildingRightWall" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_BuildingWalls" displayLabel="Building Right" description="Wall along the building footprint's right edge." />
+
+        <!-- No front parcel wall; the front edge is the road frontage. -->
+        <ECProperty propertyName="MaxParcelLeftWall" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_ParcelWalls" displayLabel="Parcel Left" description="Wall along the parcel's left side edge. A value of 0 means a flush edge with no wall and grading must match; a non-zero value allows the engine to solve for a retaining wall at this edge rather than specifying an exact height cap." />
+        <ECProperty propertyName="MaxParcelRightWall" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_ParcelWalls" displayLabel="Parcel Right" description="Wall along the parcel's right side edge. A value of 0 means a flush edge with no wall and grading must match; a non-zero value allows the engine to solve for a retaining wall at this edge rather than specifying an exact height cap." />
+        <ECProperty propertyName="MaxParcelBackWall" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_ParcelWalls" displayLabel="Parcel Back" description="Wall along the parcel's back (rear) edge. A value of 0 means a flush edge with no wall and grading must match; a non-zero value allows the engine to solve for a retaining wall at this edge rather than specifying an exact height cap." />
+
+        <ECProperty propertyName="MinParcelSurface" minimumValue="0" maximumValue="92903.04" typeName="double" kindOfQuantity="cvu:AREA" category="ParcelTemplateAspect_Layout" displayLabel="Min. Parcel Surface" description="Minimum parcel surface area." />
+        <ECProperty propertyName="MaxParcelDepth" minimumValue="0" maximumValue="3048" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_Layout" displayLabel="Max. Parcel Depth" description="Maximum parcel depth." />
+        <ECProperty propertyName="MinParcelFrontage" minimumValue="0" maximumValue="3048" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_Layout" displayLabel="Min. Parcel Frontage" description="Minimum parcel frontage." />
+        <ECProperty propertyName="ParcelFrontageOffset" minimumValue="0" maximumValue="3048" typeName="double" kindOfQuantity="cvu:LENGTH" category="ParcelTemplateAspect_Layout" displayLabel="Frontage Offset" description="Frontage offset." />
+    </ECEntityClass>
+
     <ECRelationshipClass typeName="LayoutParcelingAreaOwnsParcelBuildingAspect" modifier="Sealed" strength="embedding">
         <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
+        <ECCustomAttributes>
+            <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                <Description>LayoutParcelingAreaOwnsParcelBuildingAspect is deprecated. Use LayoutParcelingAreaOwnsParcelTemplateAspect instead. </Description>
+            </Deprecated>
+        </ECCustomAttributes>
         <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="false">
             <Class class="LayoutParcelingArea" />
         </Source>
@@ -1557,6 +1941,11 @@
 
     <ECRelationshipClass typeName="LayoutParcelingAreaOwnsParcelSetbacksAspect" modifier="Sealed" strength="embedding">
         <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
+        <ECCustomAttributes>
+            <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                <Description>LayoutParcelingAreaOwnsParcelSetbacksAspect is deprecated. Use LayoutParcelingAreaOwnsParcelTemplateAspect instead. </Description>
+            </Deprecated>
+        </ECCustomAttributes>
         <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="false">
             <Class class="LayoutParcelingArea" />
         </Source>
@@ -1567,6 +1956,11 @@
 
     <ECRelationshipClass typeName="LayoutParcelingAreaOwnsParcelGradingAspect" modifier="Sealed" strength="embedding">
         <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
+        <ECCustomAttributes>
+            <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                <Description>LayoutParcelingAreaOwnsParcelGradingAspect is deprecated. Use LayoutParcelingAreaOwnsParcelTemplateAspect instead. </Description>
+            </Deprecated>
+        </ECCustomAttributes>
         <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="false">
             <Class class="LayoutParcelingArea" />
         </Source>
@@ -1577,11 +1971,54 @@
 
     <ECRelationshipClass typeName="LayoutParcelingAreaOwnsBuildingWallAspect" modifier="Sealed" strength="embedding">
         <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
+        <ECCustomAttributes>
+            <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                <Description>LayoutParcelingAreaOwnsBuildingWallAspect is deprecated. Use LayoutParcelingAreaOwnsParcelTemplateAspect instead. </Description>
+            </Deprecated>
+        </ECCustomAttributes>
         <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="false">
             <Class class="LayoutParcelingArea" />
         </Source>
         <Target multiplicity="(0..1)" roleLabel="is owned by" polymorphic="false">
             <Class class="BuildingWallAspect" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="LayoutParcelingAreaOwnsParcelTemplateAspect" modifier="Sealed" strength="embedding">
+        <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
+        <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="false">
+            <Class class="LayoutParcelingArea" />
+        </Source>
+        <Target multiplicity="(1..1)" roleLabel="is owned by" polymorphic="false">
+            <Class class="ParcelTemplateAspect" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="DrivewayPathFinOwnsParcelTemplateAspect" modifier="Sealed" strength="embedding">
+        <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
+        <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="false">
+            <Class class="DrivewayPathFin" />
+        </Source>
+        <Target multiplicity="(1..1)" roleLabel="is owned by" polymorphic="false">
+            <Class class="ParcelTemplateAspect" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="DrivewayPathFinIsSeededByParcelTemplateType" strength="referencing" modifier="Sealed">
+        <Source multiplicity="(0..*)" roleLabel="is seeded by" polymorphic="false">
+            <Class class="DrivewayPathFin" />
+        </Source>
+        <Target multiplicity="(0..1)" roleLabel="seeds" polymorphic="false">
+            <Class class="ParcelTemplateType" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="LayoutParcelingAreaIsSeededByParcelTemplateType" strength="referencing" modifier="Sealed">
+        <Source multiplicity="(0..*)" roleLabel="is seeded by" polymorphic="false">
+            <Class class="LayoutParcelingArea" />
+        </Source>
+        <Target multiplicity="(0..1)" roleLabel="seeds" polymorphic="false">
+            <Class class="ParcelTemplateType" />
         </Target>
     </ECRelationshipClass>
 
@@ -1591,6 +2028,11 @@
 
     <ECRelationshipClass typeName="ParcelAreaOwnsParcelSetbacksAspect" modifier="Sealed" strength="embedding">
         <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
+        <ECCustomAttributes>
+            <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                <Description>ParcelAreaOwnsParcelSetbacksAspect is deprecated. Setback data is now stored on the ParcelBuildingAspect. </Description>
+            </Deprecated>
+        </ECCustomAttributes>
         <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="false">
             <Class class="ParcelArea" />
         </Source>
@@ -1650,11 +2092,19 @@
             <ECCustomAttributes>
                 <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
                 <Deprecated xmlns="CoreCustomAttributes.01.00.03">
-                    <Description>CurbType is deprecated for DrivewayPath. Curb type is now authored per-edge via the CurbType navigation property on DrivewayPathFin. </Description>
+                    <Description>CurbType is deprecated for DrivewayPath. Curb types are now authored via InnerCurb and OuterCurb on DrivewayPathFin. </Description>
                 </Deprecated>
             </ECCustomAttributes>
         </ECNavigationProperty>
-        <ECNavigationProperty propertyName="LayeredStructureType" relationshipName="DrivewayPathUsesLayeredStructureType" direction="Forward" displayLabel="Layered Structure Type" />
+        <ECNavigationProperty propertyName="LayeredStructureType" relationshipName="DrivewayPathUsesLayeredStructureType" direction="Forward" displayLabel="Layered Structure Type">
+            <ECCustomAttributes>
+                <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
+                <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                    <Description>LayeredStructureType is deprecated for DrivewayPath. Layered structure types are owned by the path's individual edges. </Description>
+                </Deprecated>
+            </ECCustomAttributes>
+        </ECNavigationProperty>
+
     </ECEntityClass>
 
     <ECEntityClass typeName="ParkingDirectionPath" modifier="Sealed" displayLabel="Parking Direction" description="Parking direction path.">
@@ -1685,15 +2135,6 @@
     <ECEntityClass typeName="PedestrianPath" modifier="Sealed" displayLabel="Pedestrian path" description="Pedestrian path.">
         <BaseClass>LayoutPath</BaseClass>
 		<ECProperty propertyName="Width" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" displayLabel="Width" description="Width of the pedestrian path." />
-    </ECEntityClass>
-
-    <ECEntityClass typeName="DitchPath" modifier="Sealed" displayLabel="Ditch Path" description="Ditch path.">
-        <BaseClass>LayoutPath</BaseClass>
-        <ECProperty propertyName="ChannelSlope" typeName="double" kindOfQuantity="cvu:SLOPE" displayLabel="Channel Slope" description="Longitudinal slope of the ditch channel." />
-        <ECProperty propertyName="Depth" typeName="double" kindOfQuantity="cvu:LENGTH" displayLabel="Depth" description="Depth of the ditch." />
-        <ECProperty propertyName="LeftSideSlope" typeName="double" kindOfQuantity="cvu:SLOPE" displayLabel="Left Side Slope" description="Slope of the left side of the ditch." />
-        <ECProperty propertyName="RightSideSlope" typeName="double" kindOfQuantity="cvu:SLOPE" displayLabel="Right Side Slope" description="Slope of the right side of the ditch." />
-        <ECProperty propertyName="BottomWidth" typeName="double" kindOfQuantity="cvu:LENGTH" displayLabel="Bottom Width" description="Bottom width of the ditch." />
     </ECEntityClass>
 
     <ECEntityClass typeName="CachedLinear" modifier="Sealed" displayLabel="Cached Linear" description="Cached 3D Linear geometry.">
@@ -1905,7 +2346,11 @@
         <BaseClass>bis:ElementUniqueAspect</BaseClass>
 
         <ECProperty propertyName="OnSideParkingWidth" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="EdgeOnSideParkingAspect_Parking" displayLabel="Onside Parking Width" description="Onside parking space width for this side of driveway." />
-        <ECProperty propertyName="OnSideParkingDepth" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="EdgeOnSideParkingAspect_Parking" displayLabel="Onside Parking Depth" description="Onside parking space depth for this side of driveway." />
+        <ECProperty propertyName="OnSideParkingDepth" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="EdgeOnSideParkingAspect_Parking" displayLabel="Onside Parking Depth" description="Onside parking space depth for this side of driveway.">
+            <ECCustomAttributes>
+                <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
+            </ECCustomAttributes>
+        </ECProperty>
         <ECProperty propertyName="OnSideParkingAngle" minimumValue="-3.141592653589793" maximumValue="3.141592653589793" typeName="double" kindOfQuantity="cvu:ANGLE" category="EdgeOnSideParkingAspect_Parking" displayLabel="Onside Parking Angle" description="Onside parking space angle for this side of driveway." />
         <ECProperty propertyName="OnSideParksPerIsland" minimumValue="0" maximumValue="1000" typeName="int" category="EdgeOnSideParkingAspect_Parking" displayLabel="Onside Parks Per Island" description="Onside parking space count per island on this side of driveway." />
         <ECProperty propertyName="OnSideIslandWidth" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="EdgeOnSideParkingAspect_Parking" displayLabel="Onside Island Width" description="Onside parking island width for this side of driveway." />
@@ -1927,9 +2372,17 @@
                 </Deprecated>
             </ECCustomAttributes>
         </ECProperty>
-        <ECNavigationProperty propertyName="LayeredStructureType" relationshipName="EdgeOnSideParkingAspectUsesLayeredStructureType" direction="Forward" category="EdgeOnSideParkingAspect_Grading" displayLabel="Layered Structure Type" />
+        <ECNavigationProperty propertyName="LayeredStructureType" relationshipName="EdgeOnSideParkingAspectUsesLayeredStructureType" direction="Forward" category="EdgeOnSideParkingAspect_Grading" displayLabel="Layered Structure Type">
+            <ECCustomAttributes>
+                <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
+            </ECCustomAttributes>
+        </ECNavigationProperty>
         <ECProperty propertyName="OnSideParkingMinSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="EdgeOnSideParkingAspect_Grading" displayLabel="Onside Parking Min. Slope" description="Onside parking minimum design slope for this side of driveway." />
-        <ECProperty propertyName="OnSideParkingMaxSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="EdgeOnSideParkingAspect_Grading" displayLabel="Onside Parking Max. Slope" description="Onside parking maximum design slope for this side of driveway." />
+        <ECProperty propertyName="OnSideParkingMaxSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="EdgeOnSideParkingAspect_Grading" displayLabel="Onside Parking Max. Slope" description="Onside parking maximum design slope for this side of driveway." >
+                <ECCustomAttributes>
+                <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
+            </ECCustomAttributes>
+        </ECProperty>
     </ECEntityClass>
 
     <ECRelationshipClass typeName="DrivewayPathFinOwnsOnSideParkingAspect" modifier="Sealed" strength="embedding">
@@ -1942,10 +2395,44 @@
         </Target>
     </ECRelationshipClass>
 
+    <ECEntityClass typeName="EdgeBufferAspect" modifier="Sealed" displayLabel="Buffer">
+        <BaseClass>bis:ElementUniqueAspect</BaseClass>
+        <ECNavigationProperty propertyName="LayeredStructureType" relationshipName="EdgeBufferAspectUsesLayeredStructureType" direction="Forward" category="EdgeBufferAspect_Buffer" displayLabel="Layered Structure" description="Layers (courses) of buffer.">
+            <ECCustomAttributes>
+                <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
+            </ECCustomAttributes>
+        </ECNavigationProperty>
+        <ECProperty propertyName="BufferWidth" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="EdgeBufferAspect_Buffer" displayLabel="Width" description="Width of the buffer on this side of driveway.">
+            <ECCustomAttributes>
+                <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
+            </ECCustomAttributes>
+        </ECProperty>
+        <ECProperty propertyName="BufferMinSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="EdgeBufferAspect_Buffer" displayLabel="Min. Slope" description="Minimum design slope of the buffer on this side of driveway." />
+        <ECProperty propertyName="BufferMaxSlope" minimumValue="-10" maximumValue="10" typeName="double" kindOfQuantity="cvu:SLOPE" category="EdgeBufferAspect_Buffer" displayLabel="Max. Slope" description="Maximum design slope of the buffer on this side of driveway.">
+            <ECCustomAttributes>
+                <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
+            </ECCustomAttributes>
+        </ECProperty>
+    </ECEntityClass>
+
+    <ECRelationshipClass typeName="DrivewayPathFinOwnsBufferAspect" modifier="Sealed" strength="embedding">
+        <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
+        <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="false">
+            <Class class="DrivewayPathFin" />
+        </Source>
+        <Target multiplicity="(0..1)" roleLabel="is owned by" polymorphic="false">
+            <Class class="EdgeBufferAspect" />
+        </Target>
+    </ECRelationshipClass>
+
     <ECEntityClass typeName="EdgeSidewalkAspect" modifier="Sealed" displayLabel="Sidewalk Aspect">
         <BaseClass>bis:ElementUniqueAspect</BaseClass>
 
-        <ECNavigationProperty propertyName="LayeredStructureType" relationshipName="EdgeSidewalkAspectUsesLayeredStructureType" direction="Forward" category="EdgeSidewalkAspect_Sidewalk" displayLabel="Layered Structure" description="Layers (courses) of sidewalk." />
+        <ECNavigationProperty propertyName="LayeredStructureType" relationshipName="EdgeSidewalkAspectUsesLayeredStructureType" direction="Forward" category="EdgeSidewalkAspect_Sidewalk" displayLabel="Layered Structure" description="Layers (courses) of sidewalk.">
+            <ECCustomAttributes>
+                <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
+            </ECCustomAttributes>
+        </ECNavigationProperty>
         <ECProperty propertyName="SidewalkType" typeName="SurfaceType" category="EdgeSidewalkAspect_Sidewalk" displayLabel="Type" description="Defines the type of sidewalk or material." >
             <ECCustomAttributes>
                 <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
@@ -1954,8 +2441,19 @@
                 </Deprecated>
             </ECCustomAttributes>
         </ECProperty>
-        <ECProperty propertyName="SidewalkWidth" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="EdgeSidewalkAspect_Sidewalk" displayLabel="Width" description="Width of sidewalk." />
-        <ECProperty propertyName="SidewalkOffset" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="EdgeSidewalkAspect_Sidewalk" displayLabel="Offset" description="Offset distance for sidewalk." />
+        <ECProperty propertyName="SidewalkWidth" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="EdgeSidewalkAspect_Sidewalk" displayLabel="Width" description="Width of sidewalk.">
+            <ECCustomAttributes>
+                <DrivewayCrossSectionTemplateProperty xmlns="OpenSite.01.00.29" />
+            </ECCustomAttributes>
+        </ECProperty>
+        <ECProperty propertyName="SidewalkOffset" minimumValue="0" maximumValue="304.8" typeName="double" kindOfQuantity="cvu:LENGTH" category="EdgeSidewalkAspect_Sidewalk" displayLabel="Offset" description="Offset distance for sidewalk.">
+            <ECCustomAttributes>
+                <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
+                <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                    <Description>SidewalkOffset is deprecated for EdgeSidewalkAspect. Use BufferWidth on EdgeBufferAspect instead.</Description>
+                </Deprecated>
+            </ECCustomAttributes>
+        </ECProperty>
         <ECProperty propertyName="SidewalkDepth" minimumValue="0" maximumValue="30.48" typeName="double" kindOfQuantity="cvu:LENGTH" category="EdgeSidewalkAspect_Sidewalk" displayLabel="Depth" description="Depth of sidewalk material." >
             <ECCustomAttributes>
                 <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
@@ -1995,6 +2493,24 @@
         </Source>
         <Target multiplicity="(0..1)" roleLabel="is owned by" polymorphic="false">
             <Class class="EdgeSidewalkAspect" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="DrivewayPathFinUsesInnerCurbType" strength="referencing" modifier="Sealed">
+        <Source multiplicity="(0..*)" roleLabel="uses inner curb type" polymorphic="false">
+            <Class class="DrivewayPathFin" />
+        </Source>
+        <Target multiplicity="(0..1)" roleLabel="is used as inner curb by" polymorphic="true">
+            <Class class="CurbType" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="DrivewayPathFinUsesOuterCurbType" strength="referencing" modifier="Sealed">
+        <Source multiplicity="(0..*)" roleLabel="uses outer curb type" polymorphic="false">
+            <Class class="DrivewayPathFin" />
+        </Source>
+        <Target multiplicity="(0..1)" roleLabel="is used as outer curb by" polymorphic="true">
+            <Class class="CurbType" />
         </Target>
     </ECRelationshipClass>
 
@@ -2105,7 +2621,7 @@
         <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
         <ECCustomAttributes>
             <Deprecated xmlns="CoreCustomAttributes.01.00.03">
-                <Description>DrivewayPathFinOwnsCurbAspect is deprecated. Curb type is now authored via the CurbType navigation property on DrivewayPathFin. </Description>
+                <Description>DrivewayPathFinOwnsCurbAspect is deprecated. Curb types are now authored via InnerCurb and OuterCurb on DrivewayPathFin. </Description>
             </Deprecated>
         </ECCustomAttributes>
         <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="false">
@@ -2261,6 +2777,12 @@
     <ECRelationshipClass typeName="SurfaceControlOwnsControlElement" modifier="Sealed" strength="embedding" strengthDirection="forward">
         <BaseClass>bis:ElementOwnsChildElements</BaseClass>
 
+        <ECCustomAttributes>
+            <Deprecated xmlns="CoreCustomAttributes.01.00.04">
+                <Description>SurfaceControlOwnsControlElement is no longer used for surface control, use SurfaceControlSetOwnsControlElement instead.</Description>
+            </Deprecated>
+        </ECCustomAttributes>
+
         <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="true">
             <Class class="ISurfaceControl"/>
         </Source>
@@ -2280,14 +2802,48 @@
         </Target>
     </ECRelationshipClass>
 
+    <ECRelationshipClass typeName="SurfaceControlSetShapesSurface" modifier="None" strength="referencing" strengthDirection="forward">
+        <BaseClass>bis:ElementRefersToElements</BaseClass>
+
+        <Source multiplicity="(0..1)" roleLabel="holds" polymorphic="false">
+            <Class class="SurfaceControlSet" />
+        </Source>
+        <Target multiplicity="(1..*)" roleLabel="is held by" polymorphic="true">
+            <Class class="ISurfaceControl" />
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="SurfaceControlSetOwnsControlElement" modifier="Sealed" strength="embedding" strengthDirection="forward">
+        <BaseClass>SurfaceControlElementOwnsControlElement</BaseClass>
+
+        <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="false">
+            <Class class="SurfaceControlSet"/>
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is owned by" polymorphic="true">
+            <Class class="ISurfaceControlElement"/>
+        </Target>
+    </ECRelationshipClass>
+
     <ECEntityClass typeName="SurfaceControlOptionsAspect" displayLabel="Surface Control Options" modifier="Sealed">
         <BaseClass>bis:ElementUniqueAspect</BaseClass>
+
+        <ECCustomAttributes>
+            <Deprecated xmlns="CoreCustomAttributes.01.00.04">
+                <Description>SurfaceControlOptionsAspect is no longer used for surface control.</Description>
+            </Deprecated>
+        </ECCustomAttributes>
 
         <ECProperty propertyName="Resolution" typeName="double" description="Controls the spacing of the XY grid used when generating the triangulation for the interpolated surface." displayLabel="Resolution" category="SurfaceControl" kindOfQuantity="cvu:LENGTH"/>
     </ECEntityClass>
 
     <ECRelationshipClass typeName="SurfaceControlOwnsOptionsAspect" modifier="Sealed" strength="embedding" strengthDirection="forward">
         <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
+
+        <ECCustomAttributes>
+            <Deprecated xmlns="CoreCustomAttributes.01.00.04">
+                <Description>SurfaceControlOptionsAspect is no longer used for surface control.</Description>
+            </Deprecated>
+        </ECCustomAttributes>
 
         <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="true">
             <Class class="ISurfaceControl"/>
@@ -2301,7 +2857,36 @@
         <ECProperty propertyName="IsBreakline" typeName="boolean" description="Indicates whether the stroke is a breakline." displayLabel="Is Breakline" category="SurfaceControl"/>
         <ECProperty propertyName="EmitControlPoints" typeName="boolean" description="Indicates whether the stroke operation emit intermediate control points." displayLabel="Emit Control Points" category="SurfaceControl"/>
         <ECProperty propertyName="ControlPointTypeSource" typeName="IntermediatePointType" description="Specifies the source to derive the intermediate control point type from." displayLabel="Control Point Type Source" category="SurfaceControl"/>
+        <ECProperty propertyName="Interval" typeName="double" description="Drop interval along the stroke." category="SurfaceControl" kindOfQuantity="cvu:LENGTH"/>
     </ECStructClass>
+
+    <ECStructClass typeName="SurfaceControlVPI" description="Vertical point of intersection data contributed by a transition point to its owning path's vertical profile." modifier="Sealed">
+        <ECProperty propertyName="Elevation" typeName="double" description="Elevation of the vertical point of intersection." displayLabel="Elevation" category="SurfaceControl" kindOfQuantity="cvu:ELEVATION"/>
+        <ECProperty propertyName="CurveType" typeName="SurfaceControlVerticalCurveType" description="Type of vertical curve applied across the VPI." displayLabel="Curve Type" category="SurfaceControl"/>
+        <ECProperty propertyName="CurveLength" minimumValue="0" typeName="double" description="Total horizontal length of the vertical curve across the VPI." displayLabel="Curve Length" category="SurfaceControl" kindOfQuantity="cvu:LENGTH"/>
+    </ECStructClass>
+
+    <ECEntityClass typeName="SurfaceControlSet" description="A group that holds surface control objects." displayLabel="Surface Control Group" modifier="Sealed">
+        <BaseClass>bis:SpatialLocationElement</BaseClass>
+        <BaseClass>ISurfaceControlElement</BaseClass>
+
+        <ECProperty propertyName="Resolution" typeName="double" description="Controls the spacing of the XY grid used when generating the triangulation for the interpolated surface." displayLabel="Resolution" category="SurfaceControl" kindOfQuantity="cvu:LENGTH"/>
+    </ECEntityClass>
+
+    <!--Surface Control Features-->
+
+    <ECEntityClass typeName="SurfaceControlFeature" description="Represents a business feature that attaches to a surface control object to govern how it contributes to the surface." displayLabel="Surface Control Feature" modifier="Abstract">
+        <BaseClass>bis:SpatialLocationElement</BaseClass>
+        <BaseClass>ISurfaceControlElement</BaseClass>
+    </ECEntityClass>
+
+    <ECEntityClass typeName="SurfaceControlLinearFeature" description="Represents a surface control feature applied along a linear control path." displayLabel="Surface Control Linear Feature" modifier="Abstract">
+        <BaseClass>SurfaceControlFeature</BaseClass>
+    </ECEntityClass>
+
+    <ECEntityClass typeName="SurfaceControlPointFeature" description="Represents a surface control feature attached to a single surface control vertex." displayLabel="Surface Control Point Feature" modifier="Abstract">
+        <BaseClass>SurfaceControlFeature</BaseClass>
+    </ECEntityClass>
 
     <!--Surface Control Objects-->
 
@@ -2313,11 +2898,30 @@
                 <AppliesToEntityClass>bis:SpatialElement</AppliesToEntityClass>
             </IsMixin>
         </ECCustomAttributes>
+
+        <ECNavigationProperty propertyName="Feature" relationshipName="SurfaceControlObjectIsFeaturizedBy" direction="forward" displayLabel="Feature" description="Optional non-owning reference to a feature that augments how this object contributes to the surface."/>
     </ECEntityClass>
+
+    <ECRelationshipClass typeName="SurfaceControlObjectIsFeaturizedBy" description="Associates a surface control object with an optional non-owning feature that governs how the object contributes to the surface." modifier="Sealed" strength="referencing" strengthDirection="backward">
+        <Source multiplicity="(0..1)" roleLabel="is featurized by" polymorphic="true">
+            <Class class="ISurfaceControlObject"/>
+        </Source>
+        <Target multiplicity="(0..1)" roleLabel="featurizes" polymorphic="true">
+            <Class class="SurfaceControlFeature"/>
+        </Target>
+    </ECRelationshipClass>
 
     <ECEntityClass typeName="BaseSurfaceControlVertex" description="A vertex that can directly or indirectly influence a surface." displayLabel="Base Control Vertex" modifier="Abstract">
         <BaseClass>Vertex</BaseClass>
         <BaseClass>ISurfaceControlObject</BaseClass>
+    </ECEntityClass>
+
+    <ECEntityClass typeName="ISurfaceControlLinearLocationAnchor" description="An interface for a surface control vertex that can serve as an anchor for linearly located points." displayLabel="Linear Location Anchor" modifier="Abstract">
+        <ECCustomAttributes>
+            <IsMixin xmlns="CoreCustomAttributes.01.00.03">
+                <AppliesToEntityClass>BaseSurfaceControlVertex</AppliesToEntityClass>
+            </IsMixin>
+        </ECCustomAttributes>
     </ECEntityClass>
 
     <ECEntityClass typeName="SurfaceControlVertex" description="A vertex that emits a 3D control point that influences a surface via spatial interpolation." displayLabel="Control Vertex">
@@ -2336,6 +2940,7 @@
 
     <ECEntityClass typeName="SurfaceControlPathVertex" description="A vertex that forms a control path, which emits control points along the path." displayLabel="Surface Control Path Vertex">
         <BaseClass>BaseSurfaceControlVertex</BaseClass>
+        <BaseClass>ISurfaceControlLinearLocationAnchor</BaseClass>
 
         <ECProperty propertyName="Radius" typeName="double" description="Optional radius to insert a fillet arc between the two edges that meet at the vertex." category="SurfaceControl" kindOfQuantity="cvu:LENGTH"/>
     </ECEntityClass>
@@ -2372,12 +2977,16 @@
         </Target>
     </ECRelationshipClass>
 
-    <ECEntityClass typeName="SurfaceControlPath" description="A path that emits 3D control points that influences a surface via spatial interpolation." displayLabel="Surface Control Path">
+    <ECEntityClass typeName="SurfaceControlBasePath" description="Abstract base class for surface control paths that expose an alignment and stroke options." displayLabel="Surface Control Base Path" modifier="Abstract">
         <BaseClass>bis:SpatialLocationElement</BaseClass>
         <BaseClass>bis:IParentElement</BaseClass>
         <BaseClass>ISurfaceControlObject</BaseClass>
 
         <ECStructProperty propertyName="StrokeOptions" typeName="SurfaceControlStrokeOptions" description="Specifies stroke options for adding points along the path." displayLabel="Stroke Options" category="SurfaceControl"/>
+    </ECEntityClass>
+
+    <ECEntityClass typeName="SurfaceControlPath" description="A path that emits 3D control points that influences a surface via spatial interpolation." displayLabel="Surface Control Path">
+        <BaseClass>SurfaceControlBasePath</BaseClass>
     </ECEntityClass>
 
     <ECRelationshipClass typeName="SurfaceControlPathOwnsVertices" modifier="Sealed" strength="embedding" strengthDirection="forward">
@@ -2399,6 +3008,43 @@
         </Source>
         <Target multiplicity="(1..*)" roleLabel="is owned by" polymorphic="true">
             <Class class="SurfaceControlPathEdge"/>
+        </Target>
+    </ECRelationshipClass>
+
+    <ECEntityClass typeName="SurfaceControlLinearlyLocatedPoint" description="A control vertex owned by a control path and located linearly relative to an anchor vertex." displayLabel="Linearly Located Point">
+        <BaseClass>BaseSurfaceControlVertex</BaseClass>
+
+        <ECNavigationProperty propertyName="AnchorVertex" relationshipName="SurfaceControlLinearlyLocatedPointAnchorsToVertex" direction="forward" displayLabel="Anchor Vertex" description="The path vertex this point is anchored to."/>
+        <ECProperty propertyName="LocationType" typeName="SurfaceControlLinearLocationType" description="Specifies how Value is interpreted relative to the anchor vertex." displayLabel="Location Type" category="SurfaceControl"/>
+        <ECProperty propertyName="Value" typeName="double" description="Fraction along the segment or signed distance along the anchor tangent, depending on LocationType." displayLabel="Value" category="SurfaceControl"/>
+        <ECProperty propertyName="LateralOffset" typeName="double" description="Lateral offset from the anchor alignment; positive is to the right of the tangent." displayLabel="Lateral Offset" category="SurfaceControl" kindOfQuantity="cvu:LENGTH"/>
+        <ECProperty propertyName="VerticalOffset" typeName="double" description="Vertical offset from the owning path profile; positive is up." displayLabel="Vertical Offset" category="SurfaceControl" kindOfQuantity="cvu:LENGTH"/>
+    </ECEntityClass>
+
+    <ECEntityClass typeName="SurfaceControlTransitionPoint" description="A linearly located point that transitions vertical profile (VPI) and rule or feature property values along its owning path." displayLabel="Transition Point">
+        <BaseClass>SurfaceControlLinearlyLocatedPoint</BaseClass>
+
+        <ECStructProperty propertyName="Vpi" typeName="SurfaceControlVPI" description="Optional vertical point of intersection data for the owning path's vertical profile." displayLabel="VPI" category="SurfaceControl"/>
+        <ECProperty propertyName="TransitionProperties" typeName="string" extendedTypeName="Json" description="JSON map of numeric transition property values keyed by rule and feature property names." displayLabel="Transition Properties" category="SurfaceControl"/>
+    </ECEntityClass>
+
+    <ECRelationshipClass typeName="SurfaceControlBasePathOwnsLinearlyLocatedPoints" modifier="Sealed" strength="embedding" strengthDirection="forward">
+        <BaseClass>SurfaceControlElementOwnsControlElement</BaseClass>
+
+        <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="true">
+            <Class class="SurfaceControlBasePath"/>
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is owned by" polymorphic="true">
+            <Class class="SurfaceControlLinearlyLocatedPoint"/>
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="SurfaceControlLinearlyLocatedPointAnchorsToVertex" modifier="Sealed" strength="referencing" strengthDirection="forward">
+        <Source multiplicity="(0..*)" roleLabel="anchors to" polymorphic="true">
+            <Class class="SurfaceControlLinearlyLocatedPoint"/>
+        </Source>
+        <Target multiplicity="(1..1)" roleLabel="is anchor for" polymorphic="true">
+            <Class class="ISurfaceControlLinearLocationAnchor"/>
         </Target>
     </ECRelationshipClass>
 
@@ -2450,7 +3096,15 @@
     <ECEntityClass typeName="SurfaceControlDitchRule" description="Models a ditch-like parametric template that is applied to a control path." displayLabel="Surface Control Ditch Rule" modifier="Sealed" >
         <BaseClass>SurfaceControlRule</BaseClass>
 
-        <ECProperty propertyName="Interval" typeName="double" description="Drop interval along the path." category="SurfaceControl" kindOfQuantity="cvu:LENGTH"/>
+        <ECProperty propertyName="Interval" typeName="double" description="Drop interval along the path." category="SurfaceControl" kindOfQuantity="cvu:LENGTH">
+            <ECCustomAttributes>
+                <HiddenProperty xmlns="CoreCustomAttributes.01.00.03" />
+                <Deprecated xmlns="CoreCustomAttributes.01.00.03">
+                    <Description>Interval is deprecated. Use Resolution in SurfaceControlStrokeOptions instead. </Description>
+                </Deprecated>
+            </ECCustomAttributes>
+        </ECProperty>
+
         <ECProperty propertyName="Slope" minimumValue="-10" maximumValue="10" typeName="double" description="Slope of the line emanating from the path on the right-side." category="SurfaceControl" kindOfQuantity="cvu:SLOPE"/>
         <ECProperty propertyName="LeftSlope" minimumValue="-10" maximumValue="10" typeName="double" description="Slope of the line emanating from the path on the left-side." category="SurfaceControl" kindOfQuantity="cvu:SLOPE"/>
         <ECProperty propertyName="Offset" typeName="double" description="Offset from the right-side of the path to attenuate the influence of the ditch elevation." category="SurfaceControl" kindOfQuantity="cvu:LENGTH"/>
@@ -2465,7 +3119,7 @@
             <Class class="SurfaceControlDitchRule"/>
         </Source>
         <Target multiplicity="(1..1)" roleLabel="suspends surface inputs" polymorphic="true">
-            <Class class="SurfaceControlPath"/>
+            <Class class="SurfaceControlBasePath"/>
         </Target>
     </ECRelationshipClass>
 
@@ -2624,11 +3278,19 @@
         <BaseClass>bis:SpatialLocationType</BaseClass>
     </ECEntityClass>
 
+    <ECEntityClass typeName="PropertyBoundaryAreaType" modifier="Sealed" displayLabel="Property Boundary Area Type" description="Property boundary area type.">
+        <BaseClass>bis:SpatialLocationType</BaseClass>
+    </ECEntityClass>
+
     <ECEntityClass typeName="BuildingAreaType" modifier="Sealed" displayLabel="Building Area Type" description="Building area type.">
         <BaseClass>bis:SpatialLocationType</BaseClass>
     </ECEntityClass>
 
     <ECEntityClass typeName="DrivewayPathType" modifier="Sealed" displayLabel="Driveway Path Type" description="Driveway path type.">
+        <BaseClass>bis:SpatialLocationType</BaseClass>
+    </ECEntityClass>
+
+    <ECEntityClass typeName="DrivewayEdgeCrossSectionTemplate" modifier="Sealed" displayLabel="Driveway Edge Cross-Section Template" description="Reusable driveway cross-section template. It seeds a driveway edge by copying its values onto it. The edge can then be edited independently.">
         <BaseClass>bis:SpatialLocationType</BaseClass>
     </ECEntityClass>
 
@@ -2640,11 +3302,23 @@
         <BaseClass>bis:SpatialLocationType</BaseClass>
     </ECEntityClass>
 
+    <ECEntityClass typeName="EasementAreaType" modifier="Sealed" displayLabel="Easement Area Type" description="Easement area type.">
+        <BaseClass>bis:SpatialLocationType</BaseClass>
+    </ECEntityClass>
+
     <ECEntityClass typeName="PondAreaType" modifier="Sealed" displayLabel="Pond Area Type" description="Pond area type.">
         <BaseClass>bis:SpatialLocationType</BaseClass>
     </ECEntityClass>
 
+    <ECEntityClass typeName="RetainingWallAreaType" modifier="Sealed" displayLabel="Retaining Wall Area Type" description="Retaining wall area type.">
+        <BaseClass>bis:SpatialLocationType</BaseClass>
+    </ECEntityClass>
+
     <ECEntityClass typeName="SidewalkPathType" modifier="Sealed" displayLabel="Sidewalk Path Type" description="Sidewalk path type.">
+        <BaseClass>bis:SpatialLocationType</BaseClass>
+    </ECEntityClass>
+
+    <ECEntityClass typeName="ParcelTemplateType" modifier="Sealed" displayLabel="Parcel Template Type" description="Catalog entry whose template model contains exactly one LayoutParcelingArea (owning a ParcelTemplateAspect) whose values can be applied to a LayoutParcelingArea or DrivewayPathFin through its Seed.">
         <BaseClass>bis:SpatialLocationType</BaseClass>
     </ECEntityClass>
 
