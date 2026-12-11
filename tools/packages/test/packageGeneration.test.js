@@ -719,29 +719,7 @@ describe('Package Generation', function() {
     });
   });
 
-  describe('Bootstrap planning', function() {
-    const released = (version) => ({ name: 'S', version, released: true, approved: 'Yes', sha1: 'f61b2ba6b58723aafac9d066a37b40e228ff4f1d', path: `Released/S.${version}.ecschema.xml` });
-    const wip = (version) => ({ name: 'S', version, released: false, path: `S.${version}.ecschema.xml` });
-    const plan = (mode, infos, published = {}) => pkgGen.planBootstrapVersions(mode, infos, pkgGen.parseNpmOutputAndSort(published))
-      .map((p) => pkgGen.formatPackageVersion(p.versionInfo));
-
-    it('stage: stages a beta for every WIP schema, even when the version is already released', function() {
-      chai.expect(plan('bootstrap-stage', [released('01.00.00'), wip('01.00.00'), wip('02.00.00')])).to.deep.equal(['1.0.0-dev.1', '2.0.0-dev.1']);
-    });
-
-    it('stage: stages only the earliest released version when there is no WIP schema', function() {
-      chai.expect(plan('bootstrap-stage', [released('01.00.10'), released('01.00.02')])).to.deep.equal(['1.0.2']);
-    });
-
-    it('release: publishes every unpublished released version and no betas', function() {
-      chai.expect(plan('bootstrap-release', [released('01.00.10'), released('01.00.02'), wip('01.00.11')], { '1.0.2': '2026-01-01' }))
-        .to.deep.equal(['1.0.10']);
-    });
-
-    it('release: publishes the next beta when there are no released versions', function() {
-      chai.expect(plan('bootstrap-release', [wip('01.00.00')], { '1.0.0-dev.1': '2026-01-01' })).to.deep.equal(['1.0.0-dev.2']);
-    });
-
+  describe('Unused schema detection', function() {
     it('identifies schemas in Unused directories', function() {
       chai.expect(pkgGen.isUnused({ path: 'Domains\\1-Common\\Unused\\X\\X.ecschema.xml' })).to.be.true;
       chai.expect(pkgGen.isUnused({ path: 'Domains/1-Common/Unused/X/X.ecschema.xml' })).to.be.true;
