@@ -5,8 +5,10 @@
 
 // This tool publishes the packages found in the specified directory.  Fails if any package fails to publish all packages it can.
 // Requires '--isRealRun' passed in to actually publish, else it does a dry run
+// Use '--stage' to submit the packages with `npm stage publish` (requires npm >= 11.15.0) instead of `npm publish`.
+// Packages are published in ascending version order per package so the 'latest' tag ends on the newest release.
 // Usage:
-// publishPackages.js --packages <directoryToSearchForPackages> [--isRealRun]
+// publishPackages.js --packages <directoryToSearchForPackages> [--isRealRun] [--stage]
 // Example:
 //    node ./tools/packages/publishPackages.js --packages ./packageOut
 
@@ -93,17 +95,42 @@ function createVersion(vRead, vWrite, vPatch) {
   return zeroPad(vRead) + "." + zeroPad(vWrite) + "." + zeroPad(vPatch);
 }
 
-async function publishPackages(searchDirectory, isPublic, isRealRun) {
+function parseSemver(version) {
+  const match = version.match(/^(\d+)\.(\d+)\.(\d+)(?:-[A-Za-z]+\.(\d+))?$/);
+  if (!match)
+    throw new Error(`Unexpected package version '${version}'`);
+  return match.slice(1, 4).map(Number).concat(match[4] === undefined ? Infinity : Number(match[4]));
+}
+
+// Orders package directories by package name, then ascending version (a prerelease sorts before its release).
+function sortByNameAndVersion(packagePaths) {
+  const infos = packagePaths.map((pkgPath) => {
+    const pkgJson = JSON.parse(fs.readFileSync(path.join(pkgPath, "package.json"), "utf8"));
+    return { pkgPath, name: pkgJson.name, version: parseSemver(pkgJson.version) };
+  });
+  infos.sort((a, b) => {
+    if (a.name !== b.name)
+      return a.name < b.name ? -1 : 1;
+    for (let i = 0; i < a.version.length; i++) {
+      if (a.version[i] !== b.version[i])
+        return a.version[i] < b.version[i] ? -1 : 1;
+    }
+    return 0;
+  });
+  return infos.map((info) => info.pkgPath);
+}
+
+async function publishPackages(searchDirectory, isPublic, isRealRun, isStage) {
   const allPackageJsons = await readdirp.promise(searchDirectory, {
     fileFilter: "package.json", 
     directoryFilter: ["!docs", "!node_modules", "!tools", "!.vscode", "!cmaps", "!packageOut", "!Deprecated", "!test"],
     type: 'files'
   });
-  const allPackages = allPackageJsons.map((pkgJsonPath) => path.dirname(pkgJsonPath.fullPath)).sort();
-  const filteredPackages = await applyBlackList(allPackages, isPublic);
+  const allPackages = allPackageJsons.map((pkgJsonPath) => path.dirname(pkgJsonPath.fullPath));
+  const filteredPackages = sortByNameAndVersion(await applyBlackList(allPackages, isPublic));
   console.log(JSON.stringify(filteredPackages));
 
-  const publishCommands = filteredPackages.map((pkg) => `npm publish ${pkg} --tag ${pkg.includes("-dev")? "beta": "latest"} --access public ${isRealRun? "":"--dry-run"}`);
+  const publishCommands = filteredPackages.map((pkg) => `npm ${isStage? "stage publish": "publish"} ${pkg} --tag ${pkg.includes("-dev")? "beta": "latest"} --access public ${isRealRun? "":"--dry-run"}`);
   console.log(JSON.stringify(publishCommands));
   let hadFailures = false;
   publishCommands.forEach((command) => {
@@ -125,4 +152,4 @@ async function publishPackages(searchDirectory, isPublic, isRealRun) {
 }
 
 
-publishPackages(argv.packages, undefined !== argv.public, undefined !== argv.isRealRun);
+publishPackages(argv.packages, undefined !== argv.public, undefined !== argv.isRealRun, undefined !== argv.stage);
