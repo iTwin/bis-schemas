@@ -3,7 +3,7 @@
 |  * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
 |  * See LICENSE.md in the project root for license terms and full copyright notice.
 ======================================================================================= -->
-<ECSchema schemaName="CifRail" alias="cifrl" version="01.00.13" description="iModel Connector schema containing aspect classes with properties from OpenRail Designer." xmlns="http://www.bentley.com/schemas/Bentley.ECXML.3.2">
+<ECSchema schemaName="CifRail" alias="cifrl" version="01.00.14" description="iModel Connector schema containing aspect classes with properties from OpenRail Designer." xmlns="http://www.bentley.com/schemas/Bentley.ECXML.3.2">
     <ECSchemaReference name="BisCore" version="01.00.16" alias="bis"/>
     <ECSchemaReference name="BisCustomAttributes" version="01.00.00" alias="bisCA"/>
     <ECSchemaReference name="CifCommon" version="01.00.10" alias="cifcmn"/>
@@ -303,6 +303,13 @@
         </ECCustomAttributes>
         <ECProperty propertyName="SlewExaggeration" typeName="double" displayLabel="Slew Exaggeration" category="HorizontalRegression_Horizontal_Regression" priority="299990"/>
     </ECEntityClass>
+    <ECEntityClass typeName="BaseTurnoutBranchElementAspect" displayLabel="Branch Element" description="One element of a turnout or crossing branch. A branch holds an ordered list of these and the number of elements varies per placed instance, so unlike BaseTurnoutElementsObjectSettings this is a multi aspect.">
+        <BaseClass>bis:ElementMultiAspect</BaseClass>
+        <ECProperty propertyName="BaseTurnoutBranchElement_Index" typeName="int" displayLabel="Index" description="Zero based position of this element within its branch." category="Miscellaneous_Base_Turnout_Elements_Feature" priority="299990"/>
+        <ECProperty propertyName="BaseTurnoutBranchElement_Length" typeName="double" displayLabel="Length" category="Miscellaneous_Base_Turnout_Elements_Feature" priority="299980" kindOfQuantity="cifu:LENGTH"/>
+        <ECProperty propertyName="BaseTurnoutBranchElement_EntranceRadius" typeName="double" displayLabel="Entrance Radius" description="Zero means the element is straight. Equal to the exit radius means a circular arc. Different from the exit radius means a spiral." category="Miscellaneous_Base_Turnout_Elements_Feature" priority="299970" kindOfQuantity="cifu:LENGTH"/>
+        <ECProperty propertyName="BaseTurnoutBranchElement_ExitRadius" typeName="double" displayLabel="Exit Radius" category="Miscellaneous_Base_Turnout_Elements_Feature" priority="299960" kindOfQuantity="cifu:LENGTH"/>
+    </ECEntityClass>
     <ECEntityClass typeName="BaseTurnoutBranchesObjectSettings">
         <BaseClass>bis:ElementUniqueAspect</BaseClass>
         <ECProperty propertyName="BaseTurnoutBranchesObjectSettings_BranchTheoreticalToActual" typeName="double" displayLabel="Theoretical To Actual" category="Miscellaneous_Base_Turnout_Branches_Feature" priority="299990" kindOfQuantity="cifu:LENGTH"/>
@@ -573,6 +580,15 @@
         </Source>
         <Target multiplicity="(0..1)" roleLabel="is owned by" polymorphic="false">
             <Class class="BaseRegressionPointsRuleAspect"/>
+        </Target>
+    </ECRelationshipClass>
+    <ECRelationshipClass typeName="ElementOwnsBaseTurnoutBranchElementAspect" modifier="None" strength="embedding">
+        <BaseClass>bis:ElementOwnsMultiAspects</BaseClass>
+        <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="true">
+            <Class class="bis:GeometricElement3d"/>
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is owned by" polymorphic="false">
+            <Class class="BaseTurnoutBranchElementAspect"/>
         </Target>
     </ECRelationshipClass>
     <ECRelationshipClass typeName="ElementOwnsBaseTurnoutBranchesObjectSettings" modifier="None" strength="embedding">
