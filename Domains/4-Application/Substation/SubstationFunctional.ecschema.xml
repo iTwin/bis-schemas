@@ -6,7 +6,8 @@
 <ECSchema xmlns="http://www.bentley.com/schemas/Bentley.ECXML.3.2" schemaName="SubstationFunctional" version="02.00.01" alias="subfunc" displayLabel="SubstationFunctional" description="This schema contains classes used for Substation Design.">
   <ECSchemaReference name="BisCore" version="01.00.25" alias="bis" />
   <ECSchemaReference name="Functional" version="01.00.04" alias="func" />
-  <ECSchemaReference name="PowerSystemResourcesFunctional" version="02.00.00" alias="psrf" />
+  <ECSchemaReference name="PowerSystemResourcesFunctional" version="02.00.01" alias="psrf" />
+  <ECSchemaReference name="SubstationPhysical" version="02.00.00" alias="subphy" />
   <ECSchemaReference name="CoreCustomAttributes" version="01.00.04" alias="CoreCA" />
   <ECSchemaReference name="BisCustomAttributes" version="01.00.00" alias="bisCA" />
   <ECCustomAttributes>
@@ -30,6 +31,27 @@
   <ECEntityClass typeName="SubstationFunctional" displayLabel="Substation Functional" modifier="None">
     <BaseClass>psrf:CommonFunctional</BaseClass>
   </ECEntityClass>
+  <ECEntityClass typeName="SubstationFunctionalType" displayLabel="Substation Functional Type" description="A catalog functional type for substations: the properties shared by every instance of a substation model or variant, used by both its 2D symbols and its 3D physical types. Per-placement values stay on the functional element. Lives in a DefinitionModel." modifier="None">
+    <BaseClass>psrf:CommonFunctionalType</BaseClass>
+  </ECEntityClass>
+  <ECRelationshipClass typeName="SubstationFunctionalIsOfType" strength="referencing" strengthDirection="Forward" modifier="None" description="Associates SubstationFunctional instances with their corresponding SubstationFunctionalType.">
+    <BaseClass>func:FunctionalElementIsOfType</BaseClass>
+    <Source multiplicity="(0..*)" roleLabel="is of" polymorphic="true">
+      <Class class="SubstationFunctional"/>
+    </Source>
+    <Target multiplicity="(0..1)" roleLabel="classifies" polymorphic="true">
+      <Class class="SubstationFunctionalType"/>
+    </Target>
+  </ECRelationshipClass>
+  <ECRelationshipClass typeName="SubstationPhysicalTypeFulfillsFunctionalType" strength="referencing" strengthDirection="Forward" modifier="None" description="Links a SubstationPhysicalType to the SubstationFunctionalType it fulfills. Many physical types can fulfill one functional type; a physical type fulfills at most one.">
+    <BaseClass>psrf:CommonPhysicalTypeFulfillsFunctionalType</BaseClass>
+    <Source multiplicity="(0..*)" roleLabel="fulfills" polymorphic="true">
+      <Class class="subphy:SubstationPhysicalType"/>
+    </Source>
+    <Target multiplicity="(0..1)" roleLabel="is fulfilled by" polymorphic="true">
+      <Class class="SubstationFunctionalType"/>
+    </Target>
+  </ECRelationshipClass>
   <ECEntityClass typeName="SubstationFunctionalAspect" displayLabel="Substation Functional Aspect" modifier="Abstract">
     <BaseClass>psrf:CommonFunctionalAspect</BaseClass>
     <ECProperty propertyName="SubstationName" displayLabel="Substation Name"   typeName="string" />
