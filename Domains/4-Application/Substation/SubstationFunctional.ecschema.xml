@@ -28,31 +28,31 @@
   <ECEntityClass typeName="ElectricalWire" displayLabel="Electrical Wire Element" description="An ElectricalWire Element is a system EquipmentFunctional element that connects two ElectricalTerminal Elements." modifier="None">
     <BaseClass>psrf:EquipmentFunctional</BaseClass>
   </ECEntityClass>
-  <ECEntityClass typeName="SubstationFunctional" displayLabel="Substation Functional" modifier="None">
+  <ECEntityClass typeName="MiscellaneousFunctional" displayLabel="Miscellaneous" modifier="Abstract">
     <BaseClass>psrf:CommonFunctional</BaseClass>
   </ECEntityClass>
-  <ECEntityClass typeName="SubstationFunctionalType" displayLabel="Substation Functional Type" description="A catalog functional type for substations: the properties shared by every instance of a substation model or variant, used by both its 2D symbols and its 3D physical types. Per-placement values stay on the functional element. Lives in a DefinitionModel." modifier="None">
+  <ECEntityClass typeName="MiscellaneousFunctionalType" displayLabel="Miscellaneous Functional Type" description="A catalog functional type for miscellaneous substation elements: the properties shared by every instance of a model or variant, used by both its 2D symbols and its 3D physical types. Per-placement values stay on the functional element. Lives in a DefinitionModel." modifier="None">
     <BaseClass>psrf:CommonFunctionalType</BaseClass>
   </ECEntityClass>
-  <ECRelationshipClass typeName="SubstationFunctionalIsOfType" strength="referencing" strengthDirection="Forward" modifier="None" description="Associates SubstationFunctional instances with their corresponding SubstationFunctionalType.">
+  <ECRelationshipClass typeName="MiscellaneousFunctionalIsOfType" strength="referencing" strengthDirection="Forward" modifier="None" description="Associates MiscellaneousFunctional instances with their corresponding MiscellaneousFunctionalType.">
     <BaseClass>func:FunctionalElementIsOfType</BaseClass>
     <Source multiplicity="(0..*)" roleLabel="is of" polymorphic="true">
-      <Class class="SubstationFunctional"/>
+      <Class class="MiscellaneousFunctional"/>
     </Source>
     <Target multiplicity="(0..1)" roleLabel="classifies" polymorphic="true">
-      <Class class="SubstationFunctionalType"/>
+      <Class class="MiscellaneousFunctionalType"/>
     </Target>
   </ECRelationshipClass>
-  <ECRelationshipClass typeName="SubstationPhysicalTypeFulfillsFunctionalType" strength="referencing" strengthDirection="Forward" modifier="None" description="Links a SubstationPhysicalType to the SubstationFunctionalType it fulfills. Many physical types can fulfill one functional type; a physical type fulfills at most one.">
+  <ECRelationshipClass typeName="MiscellaneousPhysicalTypeFulfillsFunctionalType" strength="referencing" strengthDirection="Forward" modifier="None" description="Links a MiscellaneousPhysicalType to the MiscellaneousFunctionalType it fulfills. Many physical types can fulfill one functional type; a physical type fulfills at most one.">
     <BaseClass>psrf:CommonPhysicalTypeFulfillsFunctionalType</BaseClass>
     <Source multiplicity="(0..*)" roleLabel="fulfills" polymorphic="true">
-      <Class class="subphy:SubstationPhysicalType"/>
+      <Class class="subphy:MiscellaneousPhysicalType"/>
     </Source>
     <Target multiplicity="(0..1)" roleLabel="is fulfilled by" polymorphic="true">
-      <Class class="SubstationFunctionalType"/>
+      <Class class="MiscellaneousFunctionalType"/>
     </Target>
   </ECRelationshipClass>
-  <ECEntityClass typeName="SubstationFunctionalAspect" displayLabel="Substation Functional Aspect" modifier="Abstract">
+  <ECEntityClass typeName="MiscellaneousFunctionalAspect" displayLabel="Miscellaneous Functional Aspect" description="Contains properties of an FunctionalAspect." modifier="None">
     <BaseClass>psrf:CommonFunctionalAspect</BaseClass>
     <ECProperty propertyName="SubstationName" displayLabel="Substation Name"   typeName="string" />
     <ECProperty propertyName="SubstationIdentifier" displayLabel="Substation Identifier"   typeName="string" />
@@ -105,15 +105,15 @@
       <Class class="FoundationFunctionalAspect"/>
     </Target>
   </ECRelationshipClass>
-  <ECRelationshipClass typeName="SubstationFunctionalOwnsSubstationFunctionalAspect" strength="embedding" modifier="None">
+  <ECRelationshipClass typeName="MiscellaneousFunctionalOwnsMiscellaneousFunctionalAspect" strength="embedding" modifier="None">
     <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
     <!-- @see ElementUniqueAspect.Element ECNavigationProperty -->
     <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="true">
-      <Class class="SubstationFunctional"/>
+      <Class class="MiscellaneousFunctional"/>
     </Source>
     <Target multiplicity="(0..*)" roleLabel="is owned by" polymorphic="true">
       <!-- Note: multiplicity=(0..*) is correct. While an Element can only have 1 unique aspect per aspect class, it can have N unique aspects total. -->
-      <Class class="SubstationFunctionalAspect"/>
+      <Class class="MiscellaneousFunctionalAspect"/>
     </Target>
   </ECRelationshipClass>
   <ECEntityClass typeName="OtherAuxiliaryFunctional" displayLabel="Other Auxiliary" modifier="None">
@@ -298,111 +298,6 @@
   </ECEntityClass>
   <ECEntityClass typeName="StructureFoundationFunctional" displayLabel="Structure Foundation" modifier="None">
     <BaseClass>psrf:FoundationFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ElectricalBuildingFunctional" displayLabel="Electrical Building" modifier="None">
-    <BaseClass>SubstationFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="LVSwitchFunctional" displayLabel="LV Switches" modifier="None">
-    <BaseClass>ElectricalBuildingFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="AudioVisualDeviceFunctional" displayLabel="Audio Visual Device" modifier="None">
-    <BaseClass>ElectricalBuildingFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CommunicationDeviceFunctional" displayLabel="Communication Device" modifier="None">
-    <BaseClass>ElectricalBuildingFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ElectricPanelFunctional" displayLabel="Electric Panel" modifier="None">
-    <BaseClass>ElectricalBuildingFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="LVBatteryFunctional" displayLabel="Low Voltage Battery" description="A device in which electrical energy is stored and from which energy may be progressively released." modifier="None">
-    <BaseClass>ElectricalBuildingFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConditionerDeviceFunctional" displayLabel="Conditioner Device" description="used to remove unwanted matter from an electric or electronic signal" modifier="None">
-    <BaseClass>ElectricalBuildingFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ElectricLoadTimeControlFunctional" displayLabel="Electric Load Time Control" description="A device that applies control to the provision or flow of electrical energy over time " modifier="None">
-    <BaseClass>ElectricalBuildingFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PowerOutletFunctional" displayLabel="Outlet" modifier="None">
-    <BaseClass>ElectricalBuildingFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="FanFunctional" displayLabel="Fan" modifier="None">
-    <BaseClass>ElectricalBuildingFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="LightingFixtureFunctional" displayLabel="Lighting Fixture" modifier="None">
-    <BaseClass>ElectricalBuildingFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PowerBatteryFunctional" displayLabel="Power Battery" modifier="None">
-    <BaseClass>ElectricalBuildingFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="EnclosureFunctional" displayLabel="Enclosure" modifier="None">
-    <BaseClass>ElectricalBuildingFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="SolarDeviceFunctional" displayLabel="Solar Device" modifier="None">
-    <BaseClass>ElectricalBuildingFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="RacewayFunctional" displayLabel="Raceway" modifier="None">
-    <BaseClass>SubstationFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CoverFunctional" displayLabel="Cover" modifier="None">
-    <BaseClass>EnclosureFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CabinetFunctional" displayLabel="Cabinet" modifier="None">
-    <BaseClass>EnclosureFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="GasketFunctional" displayLabel="Gasket" modifier="None">
-    <BaseClass>EnclosureFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="SecondaryCutOutFunctional" displayLabel="Secondary Cut Out" modifier="None">
-    <BaseClass>EnclosureFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PanelboardAssemblyFunctional" displayLabel="Panel Board Assembly" modifier="None">
-    <BaseClass>EnclosureFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PullBoxFunctional" displayLabel="Pull Box" modifier="None">
-    <BaseClass>EnclosureFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="JunctionBoxFunctional" displayLabel="Junction Box" description="A point where one or more conducting equipments are connected with zero resistance." modifier="None">
-    <BaseClass>EnclosureFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="OutletBodyFunctional" displayLabel="Outlet Body" modifier="None">
-    <BaseClass>EnclosureFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrenchFunctional" displayLabel="Cable Trench" modifier="None">
-    <BaseClass>RacewayFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="DuctbankFunctional" displayLabel="Duct bank" modifier="None">
-    <BaseClass>RacewayFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrayFunctional" displayLabel="Cable Tray" modifier="None">
-    <BaseClass>RacewayFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableLadderFunctional" displayLabel="Cable Ladder" modifier="None">
-    <BaseClass>RacewayFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableLadderFittingFunctional" displayLabel="Cable Ladder Fitting" modifier="None">
-    <BaseClass>RacewayFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrayFittingFunctional" displayLabel="Cable Tray Fitting" modifier="None">
-    <BaseClass>RacewayFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrayCoverFunctional" displayLabel="Cable Tray Cover" modifier="None">
-    <BaseClass>RacewayFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="WirewayFunctional" displayLabel="Wireway" modifier="None">
-    <BaseClass>RacewayFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConduitFittingFunctional" displayLabel="Conduit Fitting" modifier="None">
-    <BaseClass>RacewayFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConduitFunctional" displayLabel="Conduit" modifier="None">
-    <BaseClass>RacewayFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConduitSpacerFunctional" displayLabel="Conduit Spacer" description="Spacer used to hold conduits in position inside a duct bank." modifier="None">
-    <BaseClass>RacewayFunctional</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="MiscellaneousFunctional" displayLabel="Miscellaneous" modifier="None">
-    <BaseClass>SubstationFunctional</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="FenceFunctional" displayLabel="Fence" modifier="None">
     <BaseClass>MiscellaneousFunctional</BaseClass>
@@ -897,143 +792,6 @@
   </ECEntityClass>
   <ECEntityClass typeName="SwitchOperatorPlatformFunctionalAspect" displayLabel="Switch Operator Platform Functional Aspect" modifier="None">
     <BaseClass>PlatformFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ElectricalBuildingFunctionalAspect" displayLabel="Electrical Building Functional Aspect" modifier="None">
-    <BaseClass>SubstationFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="LVSwitchFunctionalAspect" displayLabel="LV Switches Functional Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingFunctionalAspect</BaseClass>
-    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
-  </ECEntityClass>
-  <ECEntityClass typeName="AudioVisualDeviceFunctionalAspect" displayLabel="Audio Visual Device Functional Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CommunicationDeviceFunctionalAspect" displayLabel="Communication Device Functional Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ElectricPanelFunctionalAspect" displayLabel="Electric Panel Functional Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="LVBatteryFunctionalAspect" displayLabel="Low Voltage Battery Functional Aspect" description="A device in which electrical energy is stored and from which energy may be progressively released." modifier="None">
-    <BaseClass>ElectricalBuildingFunctionalAspect</BaseClass>
-    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
-  </ECEntityClass>
-  <ECEntityClass typeName="ConditionerDeviceFunctionalAspect" displayLabel="Conditioner Device Functional Aspect" description="used to remove unwanted matter from an electric or electronic signal" modifier="None">
-    <BaseClass>ElectricalBuildingFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ElectricLoadTimeControlFunctionalAspect" displayLabel="Electric Load Time Control Functional Aspect" description="A device that applies control to the provision or flow of electrical energy over time " modifier="None">
-    <BaseClass>ElectricalBuildingFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PowerOutletFunctionalAspect" displayLabel="Outlet Functional Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="FanFunctionalAspect" displayLabel="Fan Functional Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingFunctionalAspect</BaseClass>
-    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
-    <ECProperty propertyName="Phase" displayLabel="Phase"   typeName="string" />
-  </ECEntityClass>
-  <ECEntityClass typeName="LightingFixtureFunctionalAspect" displayLabel="Lighting Fixture Functional Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PowerBatteryFunctionalAspect" displayLabel="Power Battery Functional Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingFunctionalAspect</BaseClass>
-    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
-    <ECProperty propertyName="Phase" displayLabel="Phase"   typeName="string" />
-  </ECEntityClass>
-  <ECEntityClass typeName="EnclosureFunctionalAspect" displayLabel="Enclosure Functional Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="SolarDeviceFunctionalAspect" displayLabel="Solar Device Functional Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="RacewayFunctionalAspect" displayLabel="Raceway Functional Aspect" modifier="None">
-    <BaseClass>SubstationFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CoverFunctionalAspect" displayLabel="Cover Functional Aspect" modifier="None">
-    <BaseClass>EnclosureFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CabinetFunctionalAspect" displayLabel="Cabinet Functional Aspect" modifier="None">
-    <BaseClass>EnclosureFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="GasketFunctionalAspect" displayLabel="Gasket Functional Aspect" modifier="None">
-    <BaseClass>EnclosureFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="SecondaryCutOutFunctionalAspect" displayLabel="Secondary Cut Out Functional Aspect" modifier="None">
-    <BaseClass>EnclosureFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PanelboardAssemblyFunctionalAspect" displayLabel="Panel Board Assembly Functional Aspect" modifier="None">
-    <BaseClass>EnclosureFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PullBoxFunctionalAspect" displayLabel="Pull Box Functional Aspect" modifier="None">
-    <BaseClass>EnclosureFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="JunctionBoxFunctionalAspect" displayLabel="Junction Box Functional Aspect" description="A point where one or more conducting equipments are connected with zero resistance." modifier="None">
-    <BaseClass>EnclosureFunctionalAspect</BaseClass>
-    <ECProperty propertyName="EquipmentDefinitionCode" displayLabel="Equipment Definition Code"   typeName="string" />
-  </ECEntityClass>
-  <ECEntityClass typeName="OutletBodyFunctionalAspect" displayLabel="Outlet Body Functional Aspect" modifier="None">
-    <BaseClass>EnclosureFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrenchFunctionalAspect" displayLabel="Cable Trench Functional Aspect" modifier="None">
-    <BaseClass>RacewayFunctionalAspect</BaseClass>
-    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
-  </ECEntityClass>
-  <ECEntityClass typeName="DuctbankFunctionalAspect" displayLabel="Duct bank Functional Aspect" modifier="None">
-    <BaseClass>RacewayFunctionalAspect</BaseClass>
-    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrayFunctionalAspect" displayLabel="Cable Tray Functional Aspect" modifier="None">
-    <BaseClass>RacewayFunctionalAspect</BaseClass>
-    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
-    <ECProperty propertyName="PercentFill" displayLabel="Percent Filled"   typeName="string" />
-    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
-  </ECEntityClass>
-  <ECEntityClass typeName="CableLadderFunctionalAspect" displayLabel="Cable Ladder Functional Aspect" modifier="None">
-    <BaseClass>RacewayFunctionalAspect</BaseClass>
-    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
-    <ECProperty propertyName="PercentFill" displayLabel="Percent Filled"   typeName="string" />
-    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
-  </ECEntityClass>
-  <ECEntityClass typeName="CableLadderFittingFunctionalAspect" displayLabel="Cable Ladder Fitting Functional Aspect" modifier="None">
-    <BaseClass>RacewayFunctionalAspect</BaseClass>
-    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
-    <ECProperty propertyName="PercentFill" displayLabel="Percent Filled"   typeName="string" />
-    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrayFittingFunctionalAspect" displayLabel="Cable Tray Fitting Functional Aspect" modifier="None">
-    <BaseClass>RacewayFunctionalAspect</BaseClass>
-    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
-    <ECProperty propertyName="PercentFill" displayLabel="Percent Filled"   typeName="string" />
-    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrayCoverFunctionalAspect" displayLabel="Cable Tray Cover Functional Aspect" modifier="None">
-    <BaseClass>RacewayFunctionalAspect</BaseClass>
-    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
-    <ECProperty propertyName="PercentFill" displayLabel="Percent Filled"   typeName="string" />
-  </ECEntityClass>
-  <ECEntityClass typeName="WirewayFunctionalAspect" displayLabel="Wireway Functional Aspect" modifier="None">
-    <BaseClass>RacewayFunctionalAspect</BaseClass>
-    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
-    <ECProperty propertyName="PercentFill" displayLabel="Percent Filled"   typeName="string" />
-    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
-  </ECEntityClass>
-  <ECEntityClass typeName="ConduitFittingFunctionalAspect" displayLabel="Conduit Fitting Functional Aspect" modifier="None">
-    <BaseClass>RacewayFunctionalAspect</BaseClass>
-    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
-    <ECProperty propertyName="PercentFill" displayLabel="Percent Filled"   typeName="string" />
-    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
-  </ECEntityClass>
-  <ECEntityClass typeName="ConduitFunctionalAspect" displayLabel="Conduit Functional Aspect" modifier="None">
-    <BaseClass>RacewayFunctionalAspect</BaseClass>
-    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
-    <ECProperty propertyName="PercentFill" displayLabel="Percent Filled"   typeName="string" />
-    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
-  </ECEntityClass>
-  <ECEntityClass typeName="ConduitSpacerFunctionalAspect" displayLabel="Conduit Spacer Functional Aspect" description="Spacer used to hold conduits in position inside a duct bank." modifier="None">
-    <BaseClass>RacewayFunctionalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="MiscellaneousFunctionalAspect" displayLabel="Miscellaneous Functional Aspect" modifier="None">
-    <BaseClass>SubstationFunctionalAspect</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="FenceFunctionalAspect" displayLabel="Fence Functional Aspect" modifier="None">
     <BaseClass>MiscellaneousFunctionalAspect</BaseClass>

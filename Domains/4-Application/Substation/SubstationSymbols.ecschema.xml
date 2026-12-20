@@ -7,6 +7,7 @@
   <ECSchemaReference name="BisCore" version="01.00.25" alias="bis" />
   <ECSchemaReference name="PowerSystemResourcesPhysical" version="03.00.00" alias="psrp" />
   <ECSchemaReference name="SubstationPhysical" version="03.00.00" alias="subphy" />
+  <ECSchemaReference name="RacewayPhysical" version="01.00.00" alias="rwphy" />
   <ECSchemaReference name="SubstationDrawing" version="01.00.05" alias="subdwg" />
   <ECSchemaReference name="SubstationInformation" version="01.00.06" alias="subinf" />
   <ECSchemaReference name="AecUnits" version="01.00.03" alias="AECU" />
@@ -49,8 +50,11 @@
   <ECEntityClass typeName="FoundationSymbolsPhysicalType" displayLabel="Foundation Symbols Physical Type" description="Represents the Physical Type that stores the name of the physical class to be instanced when an electrical equipment is placed. Further the physical type has a reference to the recipe of the graphical elements that need to instanced. These graphical elements represent the physical geometry of the equipment. Can also a shared set of properties whose values vary per-type of an ElectricalPhysicalType." modifier="None">
     <BaseClass>psrp:FoundationPhysicalType</BaseClass>
   </ECEntityClass>
-  <ECEntityClass typeName="SubstationSymbolsPhysicalType" displayLabel="Substation Symbols Physical Type" description="Represents the Physical Type that stores the name of the physical class to be instanced when an electrical equipment is placed. Further the physical type has a reference to the recipe of the graphical elements that need to instanced. These graphical elements represent the physical geometry of the equipment. Can also a shared set of properties whose values vary per-type of an ElectricalPhysicalType." modifier="None">
-    <BaseClass>subphy:SubstationPhysicalType</BaseClass>
+  <ECEntityClass typeName="MiscellaneousSymbolsPhysicalType" displayLabel="Miscellaneous Symbols Physical Type" description="Represents the Physical Type that stores the name of the physical class to be instanced when an electrical equipment is placed. Further the physical type has a reference to the recipe of the graphical elements that need to instanced. These graphical elements represent the physical geometry of the equipment. Can also a shared set of properties whose values vary per-type of an ElectricalPhysicalType." modifier="None">
+    <BaseClass>subphy:MiscellaneousPhysicalType</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="RacewaySymbolsPhysicalType" displayLabel="Raceway Symbols Physical Type" description="Represents the Physical Type that stores the name of the physical class to be instanced when an electrical equipment is placed. Further the physical type has a reference to the recipe of the graphical elements that need to instanced. These graphical elements represent the physical geometry of the equipment. Can also a shared set of properties whose values vary per-type of an ElectricalPhysicalType." modifier="None">
+    <BaseClass>rwphy:RacewayPhysicalType</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="EquipmentSymbolsPhysicalTypeAspect" displayLabel="Equipment Symbols Aspect" description="Contains properties of an Physical Type Aspect." modifier="Abstract">
     <BaseClass>psrp:EquipmentPhysicalTypeAspect</BaseClass>
@@ -64,9 +68,18 @@
     <BaseClass>psrp:FoundationPhysicalTypeAspect</BaseClass>
     <ECProperty propertyName="SymbolType" displayLabel="Symbol Type"   typeName="subinf:SymbolType" />
   </ECEntityClass>
-  <ECEntityClass typeName="SubstationSymbolsPhysicalTypeAspect" displayLabel="Substation Symbols Aspect" description="Contains custom properties of a Substation Symbols Physical Type Aspect." modifier="None">
-    <BaseClass>subphy:SubstationPhysicalTypeAspect</BaseClass>
+  <ECEntityClass typeName="MiscellaneousSymbolsPhysicalTypeAspect" displayLabel="Miscellaneous Symbols Aspect" description="Contains custom properties of a Miscellaneous Symbols Physical Type Aspect." modifier="None">
+    <BaseClass>subphy:MiscellaneousPhysicalTypeAspect</BaseClass>
     <ECProperty propertyName="SymbolType" displayLabel="Symbol Type"   typeName="subinf:SymbolType" />
+  </ECEntityClass>
+  <ECEntityClass typeName="RacewaySymbolsPhysicalTypeAspect" displayLabel="Raceway Symbols Aspect" description="Contains custom properties of a Raceway Symbols Physical Type Aspect." modifier="None">
+    <BaseClass>rwphy:RacewayPhysicalTypeAspect</BaseClass>
+    <ECProperty propertyName="SymbolType" displayLabel="Symbol Type"   typeName="subinf:SymbolType" />
+    <ECProperty propertyName="StandardLength" displayLabel="Standard Length" description="The length at which the piece is sold."   typeName="string" />
+    <ECProperty propertyName="Series" displayLabel="Series"   typeName="string" />
+    <ECProperty propertyName="Width" displayLabel="Width"   typeName="string" />
+    <ECProperty propertyName="Height" displayLabel="Height"   typeName="string" />
+    <ECProperty propertyName="Finish" displayLabel="Finish"   typeName="string" />
   </ECEntityClass>
   <ECRelationshipClass typeName="EquipmentSymbolsPhysicalTypeOwnsEquipmentSymbolsPhysicalTypeAspect" strength="embedding" modifier="None">
     <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
@@ -101,15 +114,26 @@
       <Class class="FoundationSymbolsPhysicalTypeAspect"/>
     </Target>
   </ECRelationshipClass>
-  <ECRelationshipClass typeName="SubstationSymbolsPhysicalTypeOwnsSubstationSymbolsPhysicalTypeAspect" strength="embedding" modifier="None">
+  <ECRelationshipClass typeName="MiscellaneousSymbolsPhysicalTypeOwnsMiscellaneousSymbolsPhysicalTypeAspect" strength="embedding" modifier="None">
     <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
     <!-- @see ElementUniqueAspect.Element ECNavigationProperty -->
     <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="true">
-      <Class class="SubstationSymbolsPhysicalType"/>
+      <Class class="MiscellaneousSymbolsPhysicalType"/>
     </Source>
     <Target multiplicity="(0..*)" roleLabel="is owned by" polymorphic="true">
       <!-- Note: multiplicity=(0..*) is correct. While an Element can only have 1 unique aspect per aspect class, it can have N unique aspects total. -->
-      <Class class="SubstationSymbolsPhysicalTypeAspect"/>
+      <Class class="MiscellaneousSymbolsPhysicalTypeAspect"/>
+    </Target>
+  </ECRelationshipClass>
+  <ECRelationshipClass typeName="RacewaySymbolsPhysicalTypeOwnsRacewaySymbolsPhysicalTypeAspect" strength="embedding" modifier="None">
+    <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
+    <!-- @see ElementUniqueAspect.Element ECNavigationProperty -->
+    <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="true">
+      <Class class="RacewaySymbolsPhysicalType"/>
+    </Source>
+    <Target multiplicity="(0..*)" roleLabel="is owned by" polymorphic="true">
+      <!-- Note: multiplicity=(0..*) is correct. While an Element can only have 1 unique aspect per aspect class, it can have N unique aspects total. -->
+      <Class class="RacewaySymbolsPhysicalTypeAspect"/>
     </Target>
   </ECRelationshipClass>
   <ECRelationshipClass typeName="EquipmentSymbolsPhysicalTypeOwnsSubstationCommonPhysicalTypeAspect" strength="embedding" modifier="None">
@@ -145,11 +169,22 @@
       <Class class="subphy:SubstationCommonPhysicalTypeAspect"/>
     </Target>
   </ECRelationshipClass>
-  <ECRelationshipClass typeName="SubstationSymbolsPhysicalTypeOwnsSubstationCommonPhysicalTypeAspect" strength="embedding" modifier="None">
+  <ECRelationshipClass typeName="MiscellaneousSymbolsPhysicalTypeOwnsSubstationCommonPhysicalTypeAspect" strength="embedding" modifier="None">
     <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
     <!-- @see ElementUniqueAspect.Element ECNavigationProperty -->
     <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="true">
-      <Class class="SubstationSymbolsPhysicalType"/>
+      <Class class="MiscellaneousSymbolsPhysicalType"/>
+    </Source>
+    <Target multiplicity="(0..*)" roleLabel="is owned by" polymorphic="true">
+      <!-- Note: multiplicity=(0..*) is correct. While an Element can only have 1 unique aspect per aspect class, it can have N unique aspects total. -->
+      <Class class="subphy:SubstationCommonPhysicalTypeAspect"/>
+    </Target>
+  </ECRelationshipClass>
+  <ECRelationshipClass typeName="RacewaySymbolsPhysicalTypeOwnsSubstationCommonPhysicalTypeAspect" strength="embedding" modifier="None">
+    <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
+    <!-- @see ElementUniqueAspect.Element ECNavigationProperty -->
+    <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="true">
+      <Class class="RacewaySymbolsPhysicalType"/>
     </Source>
     <Target multiplicity="(0..*)" roleLabel="is owned by" polymorphic="true">
       <!-- Note: multiplicity=(0..*) is correct. While an Element can only have 1 unique aspect per aspect class, it can have N unique aspects total. -->
@@ -1002,124 +1037,6 @@
     <BaseClass>PlatformSymbolsPhysicalTypeAspect</BaseClass>
   </ECEntityClass>
 
-  <ECEntityClass typeName="ElectricalBuildingSymbolsPhysicalTypeAspect" displayLabel="Electrical Building Symbols Aspect" modifier="None">
-    <BaseClass>SubstationSymbolsPhysicalTypeAspect</BaseClass>
-  </ECEntityClass>
-
-  <ECEntityClass typeName="LVSwitchSymbolsPhysicalTypeAspect" displayLabel="LV Switches Symbols Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingSymbolsPhysicalTypeAspect</BaseClass>
-    <ECProperty propertyName="NominalVoltage" displayLabel="Nominal Voltage"   typeName="string" />
-  </ECEntityClass>
-
-  <ECEntityClass typeName="AudioVisualDeviceSymbolsPhysicalTypeAspect" displayLabel="Audio Visual Device Symbols Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingSymbolsPhysicalTypeAspect</BaseClass>
-  </ECEntityClass>
-
-  <ECEntityClass typeName="CommunicationDeviceSymbolsPhysicalTypeAspect" displayLabel="Communication Device Symbols Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingSymbolsPhysicalTypeAspect</BaseClass>
-  </ECEntityClass>
-
-  <ECEntityClass typeName="ElectricPanelSymbolsPhysicalTypeAspect" displayLabel="Electric Panel Symbols Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingSymbolsPhysicalTypeAspect</BaseClass>
-  </ECEntityClass>
-
-  <ECEntityClass typeName="LVBatterySymbolsPhysicalTypeAspect" displayLabel="Low Voltage Battery Symbols Aspect" description="A device in which electrical energy is stored and from which energy may be progressively released." modifier="None">
-    <BaseClass>ElectricalBuildingSymbolsPhysicalTypeAspect</BaseClass>
-    <ECProperty propertyName="RatedPower" displayLabel="Rated Power"   typeName="string" />
-    <ECProperty propertyName="InputVoltage" displayLabel="Input Voltage"   typeName="string" />
-    <ECProperty propertyName="OutputVoltage" displayLabel="Output Voltage"   typeName="string" />
-  </ECEntityClass>
-
-  <ECEntityClass typeName="ConditionerDeviceSymbolsPhysicalTypeAspect" displayLabel="Conditioner Device Symbols Aspect" description="used to remove unwanted matter from an electric or electronic signal" modifier="None">
-    <BaseClass>ElectricalBuildingSymbolsPhysicalTypeAspect</BaseClass>
-  </ECEntityClass>
-
-  <ECEntityClass typeName="ElectricLoadTimeControlSymbolsPhysicalTypeAspect" displayLabel="Electric Load Time Control Symbols Aspect" description="A device that applies control to the provision or flow of electrical energy over time " modifier="None">
-    <BaseClass>ElectricalBuildingSymbolsPhysicalTypeAspect</BaseClass>
-  </ECEntityClass>
-
-  <ECEntityClass typeName="PowerOutletSymbolsPhysicalTypeAspect" displayLabel="Outlet Symbols Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingSymbolsPhysicalTypeAspect</BaseClass>
-  </ECEntityClass>
-
-  <ECEntityClass typeName="FanSymbolsPhysicalTypeAspect" displayLabel="Fan Symbols Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingSymbolsPhysicalTypeAspect</BaseClass>
-    <ECProperty propertyName="NominalVoltage" displayLabel="Nominal Voltage"   typeName="string" />
-    <ECProperty propertyName="RatedPower" displayLabel="Rated Power"   typeName="string" />
-    <ECProperty propertyName="NumberOfPhases" displayLabel="Number of Phases"   typeName="string" />
-    <ECProperty propertyName="PowerFactor" displayLabel="Power Factor"   typeName="string" />
-    <ECProperty propertyName="RPM" displayLabel="RPM"   typeName="string" />
-  </ECEntityClass>
-
-  <ECEntityClass typeName="LightingFixtureSymbolsPhysicalTypeAspect" displayLabel="Lighting Fixture Symbols Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingSymbolsPhysicalTypeAspect</BaseClass>
-    <ECProperty propertyName="RatedPower" displayLabel="Rated Power"   typeName="string" />
-    <ECProperty propertyName="PowerFactor" displayLabel="Power Factor"   typeName="string" />
-    <ECProperty propertyName="LightOutput" displayLabel="Light Output"   typeName="string" />
-    <ECProperty propertyName="LightColor" displayLabel="light Color"   typeName="string" />
-  </ECEntityClass>
-
-  <ECEntityClass typeName="PowerBatterySymbolsPhysicalTypeAspect" displayLabel="Power Battery Symbols Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingSymbolsPhysicalTypeAspect</BaseClass>
-    <ECProperty propertyName="NominalVoltage" displayLabel="Nominal Voltage"   typeName="string" />
-    <ECProperty propertyName="WithstandKV" displayLabel="Withstand KV"   typeName="string" />
-    <ECProperty propertyName="MaxContCurrent" displayLabel="Max Continuous Current"   typeName="string" />
-    <ECProperty propertyName="RatedShortTimeCurrent" displayLabel="Rated short time current"   typeName="string" />
-    <ECProperty propertyName="RatedPower" displayLabel="Rated Power"   typeName="string" />
-  </ECEntityClass>
-
-  <ECEntityClass typeName="EnclosureSymbolsPhysicalTypeAspect" displayLabel="Enclosure Symbols Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingSymbolsPhysicalTypeAspect</BaseClass>
-  </ECEntityClass>
-
-  <ECEntityClass typeName="SolarDeviceSymbolsPhysicalTypeAspect" displayLabel="Solar Device Symbols Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingSymbolsPhysicalTypeAspect</BaseClass>
-  </ECEntityClass>
-
-  <ECEntityClass typeName="RacewaySymbolsPhysicalTypeAspect" displayLabel="Raceway Symbols Aspect" modifier="None">
-    <BaseClass>SubstationSymbolsPhysicalTypeAspect</BaseClass>
-    <ECProperty propertyName="StandardLength" displayLabel="Standard Length" description="The length at which the piece is sold."   typeName="string" />
-    <ECProperty propertyName="Series" displayLabel="Series"   typeName="string" />
-    <ECProperty propertyName="Width" displayLabel="Width"   typeName="string" />
-    <ECProperty propertyName="Height" displayLabel="Height"   typeName="string" />
-    <ECProperty propertyName="Finish" displayLabel="Finish"   typeName="string" />
-  </ECEntityClass>
-
-  <ECEntityClass typeName="CoverSymbolsPhysicalTypeAspect" displayLabel="Cover Symbols Aspect" modifier="None">
-    <BaseClass>EnclosureSymbolsPhysicalTypeAspect</BaseClass>
-  </ECEntityClass>
-
-  <ECEntityClass typeName="CabinetSymbolsPhysicalTypeAspect" displayLabel="Cabinet Symbols Aspect" modifier="None">
-    <BaseClass>EnclosureSymbolsPhysicalTypeAspect</BaseClass>
-  </ECEntityClass>
-
-  <ECEntityClass typeName="GasketSymbolsPhysicalTypeAspect" displayLabel="Gasket Symbols Aspect" modifier="None">
-    <BaseClass>EnclosureSymbolsPhysicalTypeAspect</BaseClass>
-  </ECEntityClass>
-
-  <ECEntityClass typeName="SecondaryCutOutSymbolsPhysicalTypeAspect" displayLabel="Secondary Cut Out Symbols Aspect" modifier="None">
-    <BaseClass>EnclosureSymbolsPhysicalTypeAspect</BaseClass>
-  </ECEntityClass>
-
-  <ECEntityClass typeName="PanelboardAssemblySymbolsPhysicalTypeAspect" displayLabel="Panel Board Assembly Symbols Aspect" modifier="None">
-    <BaseClass>EnclosureSymbolsPhysicalTypeAspect</BaseClass>
-  </ECEntityClass>
-
-  <ECEntityClass typeName="PullBoxSymbolsPhysicalTypeAspect" displayLabel="Pull Box Symbols Aspect" modifier="None">
-    <BaseClass>EnclosureSymbolsPhysicalTypeAspect</BaseClass>
-  </ECEntityClass>
-
-  <ECEntityClass typeName="JunctionBoxSymbolsPhysicalTypeAspect" displayLabel="Junction Box Symbols Aspect" description="A point where one or more conducting equipments are connected with zero resistance." modifier="None">
-    <BaseClass>EnclosureSymbolsPhysicalTypeAspect</BaseClass>
-    <ECProperty propertyName="PercentSpare" displayLabel="Percent Spare"   typeName="int" />
-    <ECProperty propertyName="BusbarMaterial" displayLabel="Bus Bar Material"   typeName="string" />
-    <ECProperty propertyName="RatedPower" displayLabel="Rated Power"   typeName="string" />
-  </ECEntityClass>
-
-  <ECEntityClass typeName="OutletBodySymbolsPhysicalTypeAspect" displayLabel="Outlet Body Symbols Aspect" modifier="None">
-    <BaseClass>EnclosureSymbolsPhysicalTypeAspect</BaseClass>
-  </ECEntityClass>
-
   <ECEntityClass typeName="CableTrenchSymbolsPhysicalTypeAspect" displayLabel="Cable Trench Symbols Aspect" modifier="None">
     <BaseClass>RacewaySymbolsPhysicalTypeAspect</BaseClass>
   </ECEntityClass>
@@ -1230,10 +1147,6 @@
     <ECProperty propertyName="ConduitTradeSize" displayLabel="Conduit Trade Size"   typeName="string" />
     <ECProperty propertyName="ConduitSeparation" displayLabel="Conduit Separation"   typeName="string" />
     <ECProperty propertyName="Material" displayLabel="Material"   typeName="string" />
-  </ECEntityClass>
-
-  <ECEntityClass typeName="MiscellaneousSymbolsPhysicalTypeAspect" displayLabel="Miscellaneous Symbols Aspect" modifier="None">
-    <BaseClass>SubstationSymbolsPhysicalTypeAspect</BaseClass>
   </ECEntityClass>
 
   <ECEntityClass typeName="FenceSymbolsPhysicalTypeAspect" displayLabel="Fence Symbols Aspect" modifier="None">

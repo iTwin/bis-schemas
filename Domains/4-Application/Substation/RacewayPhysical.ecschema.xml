@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ==================================================================================
+|  * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
+|  * See LICENSE.md in the project root for license terms and full copyright notice.
+======================================================================================= -->
+<ECSchema xmlns="http://www.bentley.com/schemas/Bentley.ECXML.3.2" schemaName="RacewayPhysical" version="01.00.00" alias="rwphy" displayLabel="Raceway Physical" description="This schema contains physical classes used for Raceway Design (cable trenches, duct banks, cable trays, conduits, etc.).">
+  <ECSchemaReference name="BisCore" version="01.00.25" alias="bis" />
+  <ECSchemaReference name="PowerSystemResourcesPhysical" version="03.00.00" alias="psrp" />
+  <ECSchemaReference name="CoreCustomAttributes" version="01.00.04" alias="CoreCA" />
+  <ECSchemaReference name="BisCustomAttributes" version="01.00.00" alias="bisCA" />
+  <ECCustomAttributes>
+    <ProductionStatus xmlns="CoreCustomAttributes.01.00.04">
+      <SupportedUse>NotForProduction</SupportedUse>
+    </ProductionStatus>
+    <SchemaLayerInfo xmlns="BisCustomAttributes.01.00.00">
+      <Value>Application</Value>
+    </SchemaLayerInfo>
+  </ECCustomAttributes>
+  <ECEntityClass typeName="Raceway" displayLabel="Raceway" description="A Raceway represents a cable routing element (cable trench, duct bank, cable tray, conduit, etc.) when it is placed in a 3D PhysicalModel." modifier="Abstract">
+    <BaseClass>psrp:CommonPhysical</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="RacewayPhysicalType" displayLabel="Raceway Physical Type" modifier="None">
+    <BaseClass>psrp:CommonPhysicalType</BaseClass>
+  </ECEntityClass>
+  <ECRelationshipClass typeName="RacewayIsOfType" description="Associates Raceway instances with their corresponding RacewayPhysicalType definition." modifier="None" strength="Referencing" strengthDirection="Forward">
+    <BaseClass>bis:PhysicalElementIsOfType</BaseClass>
+    <Source polymorphic="true" roleLabel="is of" multiplicity="(0..*)" abstractConstraint="Raceway">
+      <Class class="Raceway" />
+    </Source>
+    <Target polymorphic="true" roleLabel="classifies" multiplicity="(0..1)" abstractConstraint="RacewayPhysicalType">
+      <Class class="RacewayPhysicalType" />
+    </Target>
+  </ECRelationshipClass>
+  <ECRelationshipClass typeName="DesignActionGroupsRaceway" strength="referencing" modifier="None" displayLabel="Design Action Groups Raceway" description="A relationship used to identify the Raceway elements that are members of a Design Action.">
+    <BaseClass>bis:ElementGroupsMembers</BaseClass>
+    <Source multiplicity="(0..*)" roleLabel="groups" polymorphic="true">
+      <Class class="psrp:DesignAction"/>
+    </Source>
+    <Target multiplicity="(0..*)" roleLabel="is grouped by" polymorphic="true">
+      <Class class="Raceway"/>
+    </Target>
+  </ECRelationshipClass>
+  <ECEntityClass typeName="PhysicalRacewayPrimaryPart" displayLabel="Physical Raceway Primary Part" description="A Raceway represents a Raceway Primary Part when the Raceway is placed in a 3D PhysicalModel." modifier="None">
+    <BaseClass>Raceway</BaseClass>
+    <ECProperty propertyName="PrimaryPartNumber" displayLabel="Primary Part Number"   typeName="string" />
+    <ECProperty propertyName="PrimaryPartNumberQuantity" displayLabel="Primary Part Number Quantity"   typeName="int" />
+    <ECProperty propertyName="CodeValue" displayLabel="Internal Device Id"   typeName="string" />
+  </ECEntityClass>
+  <ECRelationshipClass typeName="PhysicalRacewayPrimaryPartIsOfType" strength="referencing" modifier="None" displayLabel="Physical Raceway Primary Part Is Of Type" description="A type-instance relation; one that indicates that the specific PhysicalRacewayPrimaryPart is an instance of the defined RacewayPhysicalType.">
+    <BaseClass>RacewayIsOfType</BaseClass>
+    <Source multiplicity="(0..*)" roleLabel="is of type" polymorphic="true">
+      <Class class="PhysicalRacewayPrimaryPart" />
+    </Source>
+    <Target multiplicity="(0..1)" roleLabel="is type of" polymorphic="true">
+      <Class class="RacewayPhysicalType"/>
+    </Target>
+  </ECRelationshipClass>
+  <ECRelationshipClass typeName="PhysicalRacewayOwnsPrimaryPart" strength="embedding" modifier="None" displayLabel="Physical Raceway Owns Primary Part" description="Specifies that a Non Graphical Raceway owns child PhysicalRacewayPrimaryPart elements.">
+    <BaseClass>bis:ElementOwnsChildElements</BaseClass>
+    <Source multiplicity="(0..1)" roleLabel="owns child" polymorphic="true">
+      <Class class="Raceway" />
+    </Source>
+    <Target multiplicity="(0..*)" roleLabel="is owned by parent" polymorphic="true">
+      <Class class="PhysicalRacewayPrimaryPart" />
+    </Target>
+  </ECRelationshipClass>
+  <ECEntityClass typeName="PhysicalRacewayAdditionalPart" displayLabel="Physical Raceway Additional Part" description="A Raceway represents a Raceway Additional Part when the Raceway is placed in a 3D PhysicalModel." modifier="None">
+    <BaseClass>Raceway</BaseClass>
+    <ECProperty propertyName="AdditionalPartNumbers" displayLabel="Additional Part Number"   typeName="string" />
+    <ECProperty propertyName="AdditionalPartNumberQuantity" displayLabel="Additional Part Number Quantity"   typeName="int" />
+    <ECProperty propertyName="CodeValue" displayLabel="Internal Device Id"   typeName="string" />
+  </ECEntityClass>
+  <ECRelationshipClass typeName="PhysicalRacewayAdditionalPartIsOfType" strength="referencing" modifier="None" displayLabel="Physical Raceway Additional Part Is Of Type" description="A type-instance relation; one that indicates that the specific PhysicalRacewayAdditionalPart is an instance of the defined RacewayPhysicalType.">
+    <BaseClass>RacewayIsOfType</BaseClass>
+    <Source multiplicity="(0..*)" roleLabel="is of type" polymorphic="true">
+      <Class class="PhysicalRacewayAdditionalPart" />
+    </Source>
+    <Target multiplicity="(0..1)" roleLabel="is type of" polymorphic="true">
+      <Class class="RacewayPhysicalType"/>
+    </Target>
+  </ECRelationshipClass>
+  <ECRelationshipClass typeName="PhysicalRacewayAssemblesAdditionalParts" strength="embedding" modifier="None" displayLabel="Physical Raceway Assembles Additional Parts" description="A relationship that indicates a Raceway assembles child PhysicalRacewayAdditionalPart elements.">
+    <BaseClass>bis:PhysicalElementAssemblesElements</BaseClass>
+    <Source multiplicity="(0..1)" roleLabel="assembles" polymorphic="true">
+      <Class class="Raceway"/>
+    </Source>
+    <Target multiplicity="(0..*)" roleLabel="is assembled by" polymorphic="true">
+      <Class class="PhysicalRacewayAdditionalPart"/>
+    </Target>
+  </ECRelationshipClass>
+  <ECEntityClass typeName="RacewayPhysicalAspect" displayLabel="Raceway Physical Aspect" description="Contains properties of an Aspect." modifier="None">
+    <BaseClass>psrp:CommonAspect</BaseClass>
+  </ECEntityClass>
+  <ECRelationshipClass typeName="RacewayOwnsRacewayPhysicalAspect" strength="embedding" modifier="None">
+    <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
+    <!-- @see ElementUniqueAspect.Element ECNavigationProperty -->
+    <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="true">
+      <Class class="Raceway"/>
+    </Source>
+    <Target multiplicity="(0..*)" roleLabel="is owned by" polymorphic="true">
+      <!-- Note: multiplicity=(0..*) is correct. While an Element can only have 1 unique aspect per aspect class, it can have N unique aspects total. -->
+      <Class class="RacewayPhysicalAspect"/>
+    </Target>
+  </ECRelationshipClass>
+  <ECEntityClass typeName="RacewayPhysicalTypeAspect" displayLabel="Raceway Physical Type Aspect" modifier="Abstract">
+    <BaseClass>psrp:CommonPhysicalTypeAspect</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrenchPhysicalType" displayLabel="Cable Trench Physical Type" modifier="None">
+    <BaseClass>RacewayPhysicalType</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="DuctbankPhysicalType" displayLabel="Duct bank Physical Type" modifier="None">
+    <BaseClass>RacewayPhysicalType</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrayPhysicalType" displayLabel="Cable Tray Physical Type" modifier="None">
+    <BaseClass>RacewayPhysicalType</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableLadderPhysicalType" displayLabel="Cable Ladder Physical Type" modifier="None">
+    <BaseClass>RacewayPhysicalType</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableLadderFittingPhysicalType" displayLabel="Cable Ladder Fitting Physical Type" modifier="None">
+    <BaseClass>RacewayPhysicalType</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrayFittingPhysicalType" displayLabel="Cable Tray Fitting Physical Type" modifier="None">
+    <BaseClass>RacewayPhysicalType</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrayCoverPhysicalType" displayLabel="Cable Tray Cover Physical Type" modifier="None">
+    <BaseClass>RacewayPhysicalType</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="WirewayPhysicalType" displayLabel="Wireway Physical Type" modifier="None">
+    <BaseClass>RacewayPhysicalType</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="ConduitFittingPhysicalType" displayLabel="Conduit Fitting Physical Type" modifier="None">
+    <BaseClass>RacewayPhysicalType</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="ConduitPhysicalType" displayLabel="Conduit Physical Type" modifier="None">
+    <BaseClass>RacewayPhysicalType</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="ConduitSpacerPhysicalType" displayLabel="Conduit Spacer Physical Type" description="Spacer used to hold conduits in position inside a duct bank." modifier="None">
+    <BaseClass>RacewayPhysicalType</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrench" displayLabel="Cable Trench" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="Ductbank" displayLabel="Duct bank" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTray" displayLabel="Cable Tray" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableLadder" displayLabel="Cable Ladder" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableLadderFitting" displayLabel="Cable Ladder Fitting" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrayFitting" displayLabel="Cable Tray Fitting" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrayCover" displayLabel="Cable Tray Cover" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="Wireway" displayLabel="Wireway" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="ConduitFitting" displayLabel="Conduit Fitting" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="Conduit" displayLabel="Conduit" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="ConduitSpacer" displayLabel="Conduit Spacer" description="Spacer used to hold conduits in position inside a duct bank." modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrenchAssembly" displayLabel="Cable Trench Assembly" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="DuctbankAssembly" displayLabel="Duct bank Assembly" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrayAssembly" displayLabel="Cable Tray Assembly" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableLadderAssembly" displayLabel="Cable Ladder Assembly" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableLadderFittingAssembly" displayLabel="Cable Ladder Fitting Assembly" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrayFittingAssembly" displayLabel="Cable Tray Fitting Assembly" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrayCoverAssembly" displayLabel="Cable Tray Cover Assembly" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="WirewayAssembly" displayLabel="Wireway Assembly" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="ConduitFittingAssembly" displayLabel="Conduit Fitting Assembly" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="ConduitAssembly" displayLabel="Conduit Assembly" modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="ConduitSpacerAssembly" displayLabel="Conduit Spacer Assembly" description="Spacer used to hold conduits in position inside a duct bank." modifier="None">
+    <BaseClass>Raceway</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrenchPhysicalAspect" displayLabel="Cable Trench Physical Aspect" modifier="None">
+    <BaseClass>RacewayPhysicalAspect</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="DuctbankPhysicalAspect" displayLabel="Duct bank Physical Aspect" modifier="None">
+    <BaseClass>RacewayPhysicalAspect</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrayPhysicalAspect" displayLabel="Cable Tray Physical Aspect" modifier="None">
+    <BaseClass>RacewayPhysicalAspect</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableLadderPhysicalAspect" displayLabel="Cable Ladder Physical Aspect" modifier="None">
+    <BaseClass>RacewayPhysicalAspect</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableLadderFittingPhysicalAspect" displayLabel="Cable Ladder Fitting Physical Aspect" modifier="None">
+    <BaseClass>RacewayPhysicalAspect</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrayFittingPhysicalAspect" displayLabel="Cable Tray Fitting Physical Aspect" modifier="None">
+    <BaseClass>RacewayPhysicalAspect</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrayCoverPhysicalAspect" displayLabel="Cable Tray Cover Physical Aspect" modifier="None">
+    <BaseClass>RacewayPhysicalAspect</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="WirewayPhysicalAspect" displayLabel="Wireway Physical Aspect" modifier="None">
+    <BaseClass>RacewayPhysicalAspect</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="ConduitFittingPhysicalAspect" displayLabel="Conduit Fitting Physical Aspect" modifier="None">
+    <BaseClass>RacewayPhysicalAspect</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="ConduitPhysicalAspect" displayLabel="Conduit Physical Aspect" modifier="None">
+    <BaseClass>RacewayPhysicalAspect</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="ConduitSpacerPhysicalAspect" displayLabel="Conduit Spacer Physical Aspect" description="Spacer used to hold conduits in position inside a duct bank." modifier="None">
+    <BaseClass>RacewayPhysicalAspect</BaseClass>
+  </ECEntityClass>
+</ECSchema>

@@ -6,6 +6,7 @@
 <ECSchema xmlns="http://www.bentley.com/schemas/Bentley.ECXML.3.2" schemaName="SubstationPhysical" version="03.00.00" alias="subphy" displayLabel="SubstationPhysical" description="This schema contains classes used for Substation Design.">
   <ECSchemaReference name="BisCore" version="01.00.25" alias="bis" />
   <ECSchemaReference name="PowerSystemResourcesPhysical" version="03.00.00" alias="psrp" />
+  <ECSchemaReference name="BuildingSpatial" version="01.00.02" alias="spatial" />
   <ECSchemaReference name="Terrain" version="01.00.00" alias="trrn" />
   <ECSchemaReference name="Fasteners" version="01.00.00" alias="fst" />
   <ECSchemaReference name="AecUnits" version="01.00.03" alias="AECU" />
@@ -61,25 +62,22 @@
       <Class class="psrp:ISymbolElement"/>
     </Target>
   </ECRelationshipClass>
-  <ECRelationshipClass typeName="SubstationIsOfType" description="Associates Substation instances with their corresponding SubstationPhysicalType definition." modifier="None" strength="Referencing" strengthDirection="Forward">
+  <ECRelationshipClass typeName="MiscellaneousIsOfType" description="Associates Miscellaneous instances with their corresponding MiscellaneousPhysicalType definition." modifier="None" strength="Referencing" strengthDirection="Forward">
     <BaseClass>bis:PhysicalElementIsOfType</BaseClass>
-    <Source polymorphic="true" roleLabel="is of" multiplicity="(0..*)" abstractConstraint="Substation">
-      <Class class="Substation" />
+    <Source polymorphic="true" roleLabel="is of" multiplicity="(0..*)" abstractConstraint="Miscellaneous">
+      <Class class="Miscellaneous" />
     </Source>
-    <Target polymorphic="true" roleLabel="classifies" multiplicity="(0..1)" abstractConstraint="SubstationPhysicalType">
-      <Class class="SubstationPhysicalType" />
+    <Target polymorphic="true" roleLabel="classifies" multiplicity="(0..1)" abstractConstraint="MiscellaneousPhysicalType">
+      <Class class="MiscellaneousPhysicalType" />
     </Target>
   </ECRelationshipClass>
-  <ECEntityClass typeName="Substation" displayLabel="Substation" description="Substation represents an Substation when the Substation is placed in a 3D PhysicalModel." modifier="Abstract">
-    <BaseClass>psrp:CommonPhysical</BaseClass>
-  </ECEntityClass>
-  <ECRelationshipClass typeName="DesignActionGroupsSubstation" strength="referencing" modifier="None" displayLabel="Design Action Groups Substation" description="A relationship used to identify the Substation elements that are members of a Design Action.">
+  <ECRelationshipClass typeName="DesignActionGroupsMiscellaneous" strength="referencing" modifier="None" displayLabel="Design Action Groups Miscellaneous" description="A relationship used to identify the Miscellaneous elements that are members of a Design Action.">
     <BaseClass>bis:ElementGroupsMembers</BaseClass>
     <Source multiplicity="(0..*)" roleLabel="groups" polymorphic="true">
       <Class class="psrp:DesignAction"/>
     </Source>
     <Target multiplicity="(0..*)" roleLabel="is grouped by" polymorphic="true">
-      <Class class="Substation"/>
+      <Class class="Miscellaneous"/>
     </Target>
   </ECRelationshipClass>
   <ECEntityClass typeName="PhysicalEquipmentPrimaryPart" displayLabel="Physical Equipment Primary Part" description="An psrp:Equipment represents an Electrical Equipment Primary Part when the equipment is placed in a 3D PhysicalModel." modifier="None">
@@ -226,52 +224,52 @@
       <Class class="PhysicalFoundationAdditionalPart"/>
     </Target>
   </ECRelationshipClass>
-  <ECEntityClass typeName="PhysicalSubstationPrimaryPart" displayLabel="Physical Substation Primary Part" description="An psrp:Substation represents an Electrical Substation Primary Part when the Substation is placed in a 3D PhysicalModel." modifier="None">
-    <BaseClass>Substation</BaseClass>
+  <ECEntityClass typeName="PhysicalMiscellaneousPrimaryPart" displayLabel="Physical Miscellaneous Primary Part" description="A Miscellaneous represents a Miscellaneous Primary Part when the Miscellaneous element is placed in a 3D PhysicalModel." modifier="None">
+    <BaseClass>Miscellaneous</BaseClass>
     <ECProperty propertyName="PrimaryPartNumber" displayLabel="Primary Part Number"   typeName="string" />
     <ECProperty propertyName="PrimaryPartNumberQuantity" displayLabel="Primary Part Number Quantity"   typeName="int" />
     <ECProperty propertyName="CodeValue" displayLabel="Internal Device Id"   typeName="string" />
   </ECEntityClass>
-  <ECRelationshipClass typeName="PhysicalSubstationPrimaryPartIsOfType" strength="referencing" modifier="None" displayLabel="Physical Substation Primary Part Is Of Type" description="A type-instance relation; one that indicates that the specific PhysicalSubstationPrimaryPart is an instance of the defined SubstationPhysicalType.">
-    <BaseClass>SubstationIsOfType</BaseClass>
+  <ECRelationshipClass typeName="PhysicalMiscellaneousPrimaryPartIsOfType" strength="referencing" modifier="None" displayLabel="Physical Miscellaneous Primary Part Is Of Type" description="A type-instance relation; one that indicates that the specific PhysicalMiscellaneousPrimaryPart is an instance of the defined MiscellaneousPhysicalType.">
+    <BaseClass>MiscellaneousIsOfType</BaseClass>
     <Source multiplicity="(0..*)" roleLabel="is of type" polymorphic="true">
-      <Class class="PhysicalSubstationPrimaryPart" />
+      <Class class="PhysicalMiscellaneousPrimaryPart" />
     </Source>
     <Target multiplicity="(0..1)" roleLabel="is type of" polymorphic="true">
-      <Class class="SubstationPhysicalType"/>
+      <Class class="MiscellaneousPhysicalType"/>
     </Target>
   </ECRelationshipClass>
-  <ECRelationshipClass typeName="PhysicalSubstationOwnsPrimaryPart" strength="embedding" modifier="None" displayLabel="Physical Substation Owns Primary Part" description="Specifies that a Non Graphical Substation owns child PhysicalSubstationPrimaryPart elements.">
+  <ECRelationshipClass typeName="PhysicalMiscellaneousOwnsPrimaryPart" strength="embedding" modifier="None" displayLabel="Physical Miscellaneous Owns Primary Part" description="Specifies that a Non Graphical Miscellaneous owns child PhysicalMiscellaneousPrimaryPart elements.">
     <BaseClass>bis:ElementOwnsChildElements</BaseClass>
     <Source multiplicity="(0..1)" roleLabel="owns child" polymorphic="true">
-      <Class class="Substation" />
+      <Class class="Miscellaneous" />
     </Source>
     <Target multiplicity="(0..*)" roleLabel="is owned by parent" polymorphic="true">
-      <Class class="PhysicalSubstationPrimaryPart" />
+      <Class class="PhysicalMiscellaneousPrimaryPart" />
     </Target>
   </ECRelationshipClass>
-  <ECEntityClass typeName="PhysicalSubstationAdditionalPart" displayLabel="Physical Substation Additional Part" description="An psrp:Substation represents an Electrical Substation Additional Part when the Substation is placed in a 3D PhysicalModel." modifier="None">
-    <BaseClass>Substation</BaseClass>
+  <ECEntityClass typeName="PhysicalMiscellaneousAdditionalPart" displayLabel="Physical Miscellaneous Additional Part" description="A Miscellaneous represents a Miscellaneous Additional Part when the Miscellaneous element is placed in a 3D PhysicalModel." modifier="None">
+    <BaseClass>Miscellaneous</BaseClass>
     <ECProperty propertyName="AdditionalPartNumbers" displayLabel="Additional Part Number"   typeName="string" />
     <ECProperty propertyName="AdditionalPartNumberQuantity" displayLabel="Additional Part Number Quantity"   typeName="int" />
     <ECProperty propertyName="CodeValue" displayLabel="Internal Device Id"   typeName="string" />
   </ECEntityClass>
-  <ECRelationshipClass typeName="PhysicalSubstationAdditionalPartIsOfType" strength="referencing" modifier="None" displayLabel="Physical Substation Additional Part Is Of Type" description="A type-instance relation; one that indicates that the specific PhysicalSubstationAdditionalPart is an instance of the defined SubstationPhysicalType.">
-    <BaseClass>SubstationIsOfType</BaseClass>
+  <ECRelationshipClass typeName="PhysicalMiscellaneousAdditionalPartIsOfType" strength="referencing" modifier="None" displayLabel="Physical Miscellaneous Additional Part Is Of Type" description="A type-instance relation; one that indicates that the specific PhysicalMiscellaneousAdditionalPart is an instance of the defined MiscellaneousPhysicalType.">
+    <BaseClass>MiscellaneousIsOfType</BaseClass>
     <Source multiplicity="(0..*)" roleLabel="is of type" polymorphic="true">
-      <Class class="PhysicalSubstationAdditionalPart" />
+      <Class class="PhysicalMiscellaneousAdditionalPart" />
     </Source>
     <Target multiplicity="(0..1)" roleLabel="is type of" polymorphic="true">
-      <Class class="SubstationPhysicalType"/>
+      <Class class="MiscellaneousPhysicalType"/>
     </Target>
   </ECRelationshipClass>
-  <ECRelationshipClass typeName="PhysicalSubstationAssemblesAdditionalParts" strength="embedding" modifier="None" displayLabel="Physical Substation Assembles Additional Parts" description="A relationship that indicates a Substation assembles child PhysicalSubstationAdditionalPart elements.">
+  <ECRelationshipClass typeName="PhysicalMiscellaneousAssemblesAdditionalParts" strength="embedding" modifier="None" displayLabel="Physical Miscellaneous Assembles Additional Parts" description="A relationship that indicates a Miscellaneous assembles child PhysicalMiscellaneousAdditionalPart elements.">
     <BaseClass>bis:PhysicalElementAssemblesElements</BaseClass>
     <Source multiplicity="(0..1)" roleLabel="assembles" polymorphic="true">
-      <Class class="Substation"/>
+      <Class class="Miscellaneous"/>
     </Source>
     <Target multiplicity="(0..*)" roleLabel="is assembled by" polymorphic="true">
-      <Class class="PhysicalSubstationAdditionalPart"/>
+      <Class class="PhysicalMiscellaneousAdditionalPart"/>
     </Target>
   </ECRelationshipClass>
   <ECEntityClass typeName="ElectricalGeometry3d" displayLabel="3D Symbol Geometry" description="Stores the Geometry data associated with one 3D Electrical Symbol. The Geometry is stored as a GeometryStream. Its (0,0,0) represents the insertion point of the Symbol." modifier="None">
@@ -279,12 +277,6 @@
   </ECEntityClass>
   <ECEntityClass typeName="ElectricalPhysicalRecipe" displayLabel="Physical Recipe" description="Represents the Physical, Anchor points and Property Label data associated with an Equipment's Physical (3D) Definition." modifier="Sealed">
     <BaseClass>bis:TemplateRecipe3d</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="SubstationPhysicalType" displayLabel="Substation Physical Type" modifier="None">
-    <BaseClass>psrp:CommonPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="SubstationPhysicalAspect" displayLabel="Substation Physical Aspect" modifier="Abstract">
-    <BaseClass>psrp:CommonAspect</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="EquipmentPhysicalAspect" displayLabel="Equipment Physical Aspect" description="Contains properties of an Aspect." modifier="None">
     <BaseClass>psrp:EquipmentAspect</BaseClass>
@@ -330,18 +322,18 @@
       <Class class="FoundationPhysicalAspect"/>
     </Target>
   </ECRelationshipClass>
-  <ECRelationshipClass typeName="SubstationOwnsSubstationPhysicalAspect" strength="embedding" modifier="None">
+  <ECRelationshipClass typeName="MiscellaneousOwnsMiscellaneousPhysicalAspect" strength="embedding" modifier="None">
     <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
     <!-- @see ElementUniqueAspect.Element ECNavigationProperty -->
     <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="true">
-      <Class class="Substation"/>
+      <Class class="Miscellaneous"/>
     </Source>
     <Target multiplicity="(0..*)" roleLabel="is owned by" polymorphic="true">
       <!-- Note: multiplicity=(0..*) is correct. While an Element can only have 1 unique aspect per aspect class, it can have N unique aspects total. -->
-      <Class class="SubstationPhysicalAspect"/>
+      <Class class="MiscellaneousPhysicalAspect"/>
     </Target>
   </ECRelationshipClass>
-  <ECEntityClass typeName="SubstationPhysicalTypeAspect" displayLabel="Substation Physical Type Aspect" modifier="Abstract">
+  <ECEntityClass typeName="MiscellaneousPhysicalTypeAspect" displayLabel="Miscellaneous Physical Type Aspect" modifier="Abstract">
     <BaseClass>psrp:CommonPhysicalTypeAspect</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="SubstationCommonPhysicalTypeAspect" displayLabel="Substation Common Physical Type Aspect" description="Contains Substation-specific drawing, tagging and classification properties shared by all Physical Types." modifier="None">
@@ -924,212 +916,8 @@
   <ECEntityClass typeName="StructureFoundation" displayLabel="Structure Foundation" modifier="None">
     <BaseClass>psrp:Foundation</BaseClass>
   </ECEntityClass>
-  <ECEntityClass typeName="ElectricalBuildingPhysicalType" displayLabel="Electrical Building Physical Type" modifier="None">
-    <BaseClass>SubstationPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="LVSwitchPhysicalType" displayLabel="LV Switches Physical Type" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="AudioVisualDevicePhysicalType" displayLabel="Audio Visual Device Physical Type" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CommunicationDevicePhysicalType" displayLabel="Communication Device Physical Type" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ElectricPanelPhysicalType" displayLabel="Electric Panel Physical Type" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="LVBatteryPhysicalType" displayLabel="Low Voltage Battery Physical Type" description="A device in which electrical energy is stored and from which energy may be progressively released." modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConditionerDevicePhysicalType" displayLabel="Conditioner Device Physical Type" description="used to remove unwanted matter from an electric or electronic signal" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ElectricLoadTimeControlPhysicalType" displayLabel="Electric Load Time Control Physical Type" description="A device that applies control to the provision or flow of electrical energy over time " modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PowerOutletPhysicalType" displayLabel="Outlet Physical Type" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="FanPhysicalType" displayLabel="Fan Physical Type" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="LightingFixturePhysicalType" displayLabel="Lighting Fixture Physical Type" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PowerBatteryPhysicalType" displayLabel="Power Battery Physical Type" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="EnclosurePhysicalType" displayLabel="Enclosure Physical Type" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="SolarDevicePhysicalType" displayLabel="Solar Device Physical Type" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ElectricalBuilding" displayLabel="Electrical Building" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CoverPhysicalType" displayLabel="Cover Physical Type" modifier="None">
-    <BaseClass>EnclosurePhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CabinetPhysicalType" displayLabel="Cabinet Physical Type" modifier="None">
-    <BaseClass>EnclosurePhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="GasketPhysicalType" displayLabel="Gasket Physical Type" modifier="None">
-    <BaseClass>EnclosurePhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="SecondaryCutOutPhysicalType" displayLabel="Secondary Cut Out Physical Type" modifier="None">
-    <BaseClass>EnclosurePhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PanelboardAssemblyPhysicalType" displayLabel="Panel Board Assembly Physical Type" modifier="None">
-    <BaseClass>EnclosurePhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PullBoxPhysicalType" displayLabel="Pull Box Physical Type" modifier="None">
-    <BaseClass>EnclosurePhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="JunctionBoxPhysicalType" displayLabel="Junction Box Physical Type" description="A point where one or more conducting equipments are connected with zero resistance." modifier="None">
-    <BaseClass>EnclosurePhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="OutletBodyPhysicalType" displayLabel="Outlet Body Physical Type" modifier="None">
-    <BaseClass>EnclosurePhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="LVSwitch" displayLabel="LV Switches" modifier="None">
-    <BaseClass>ElectricalBuilding</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="AudioVisualDevice" displayLabel="Audio Visual Device" modifier="None">
-    <BaseClass>ElectricalBuilding</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CommunicationDevice" displayLabel="Communication Device" modifier="None">
-    <BaseClass>ElectricalBuilding</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ElectricPanel" displayLabel="Electric Panel" modifier="None">
-    <BaseClass>ElectricalBuilding</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="LVBattery" displayLabel="Low Voltage Battery" description="A device in which electrical energy is stored and from which energy may be progressively released." modifier="None">
-    <BaseClass>ElectricalBuilding</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConditionerDevice" displayLabel="Conditioner Device" description="used to remove unwanted matter from an electric or electronic signal" modifier="None">
-    <BaseClass>ElectricalBuilding</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ElectricLoadTimeControl" displayLabel="Electric Load Time Control" description="A device that applies control to the provision or flow of electrical energy over time " modifier="None">
-    <BaseClass>ElectricalBuilding</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PowerOutlet" displayLabel="Outlet" modifier="None">
-    <BaseClass>ElectricalBuilding</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="Fan" displayLabel="Fan" modifier="None">
-    <BaseClass>ElectricalBuilding</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="LightingFixture" displayLabel="Lighting Fixture" modifier="None">
-    <BaseClass>ElectricalBuilding</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PowerBattery" displayLabel="Power Battery" modifier="None">
-    <BaseClass>ElectricalBuilding</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="Enclosure" displayLabel="Enclosure" modifier="None">
-    <BaseClass>ElectricalBuilding</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="SolarDevice" displayLabel="Solar Device" modifier="None">
-    <BaseClass>ElectricalBuilding</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="RacewayPhysicalType" displayLabel="Raceway Physical Type" modifier="None">
-    <BaseClass>SubstationPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="Cover" displayLabel="Cover" modifier="None">
-    <BaseClass>Enclosure</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="Cabinet" displayLabel="Cabinet" modifier="None">
-    <BaseClass>Enclosure</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="Gasket" displayLabel="Gasket" modifier="None">
-    <BaseClass>Enclosure</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="SecondaryCutOut" displayLabel="Secondary Cut Out" modifier="None">
-    <BaseClass>Enclosure</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PanelboardAssembly" displayLabel="Panel Board Assembly" modifier="None">
-    <BaseClass>Enclosure</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PullBox" displayLabel="Pull Box" modifier="None">
-    <BaseClass>Enclosure</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="JunctionBox" displayLabel="Junction Box" description="A point where one or more conducting equipments are connected with zero resistance." modifier="None">
-    <BaseClass>Enclosure</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="OutletBody" displayLabel="Outlet Body" modifier="None">
-    <BaseClass>Enclosure</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrenchPhysicalType" displayLabel="Cable Trench Physical Type" modifier="None">
-    <BaseClass>RacewayPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="DuctbankPhysicalType" displayLabel="Duct bank Physical Type" modifier="None">
-    <BaseClass>RacewayPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrayPhysicalType" displayLabel="Cable Tray Physical Type" modifier="None">
-    <BaseClass>RacewayPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableLadderPhysicalType" displayLabel="Cable Ladder Physical Type" modifier="None">
-    <BaseClass>RacewayPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableLadderFittingPhysicalType" displayLabel="Cable Ladder Fitting Physical Type" modifier="None">
-    <BaseClass>RacewayPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrayFittingPhysicalType" displayLabel="Cable Tray Fitting Physical Type" modifier="None">
-    <BaseClass>RacewayPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrayCoverPhysicalType" displayLabel="Cable Tray Cover Physical Type" modifier="None">
-    <BaseClass>RacewayPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="WirewayPhysicalType" displayLabel="Wireway Physical Type" modifier="None">
-    <BaseClass>RacewayPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConduitFittingPhysicalType" displayLabel="Conduit Fitting Physical Type" modifier="None">
-    <BaseClass>RacewayPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConduitPhysicalType" displayLabel="Conduit Physical Type" modifier="None">
-    <BaseClass>RacewayPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConduitSpacerPhysicalType" displayLabel="Conduit Spacer Physical Type" description="Spacer used to hold conduits in position inside a duct bank." modifier="None">
-    <BaseClass>RacewayPhysicalType</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="Raceway" displayLabel="Raceway" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrench" displayLabel="Cable Trench" modifier="None">
-    <BaseClass>Raceway</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="Ductbank" displayLabel="Duct bank" modifier="None">
-    <BaseClass>Raceway</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTray" displayLabel="Cable Tray" modifier="None">
-    <BaseClass>Raceway</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableLadder" displayLabel="Cable Ladder" modifier="None">
-    <BaseClass>Raceway</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableLadderFitting" displayLabel="Cable Ladder Fitting" modifier="None">
-    <BaseClass>Raceway</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrayFitting" displayLabel="Cable Tray Fitting" modifier="None">
-    <BaseClass>Raceway</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrayCover" displayLabel="Cable Tray Cover" modifier="None">
-    <BaseClass>Raceway</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="Wireway" displayLabel="Wireway" modifier="None">
-    <BaseClass>Raceway</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConduitFitting" displayLabel="Conduit Fitting" modifier="None">
-    <BaseClass>Raceway</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="Conduit" displayLabel="Conduit" modifier="None">
-    <BaseClass>Raceway</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConduitSpacer" displayLabel="Conduit Spacer" description="Spacer used to hold conduits in position inside a duct bank." modifier="None">
-    <BaseClass>Raceway</BaseClass>
-  </ECEntityClass>
   <ECEntityClass typeName="MiscellaneousPhysicalType" displayLabel="Miscellaneous Physical Type" modifier="None">
-    <BaseClass>SubstationPhysicalType</BaseClass>
+    <BaseClass>psrp:CommonPhysicalType</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="FencePhysicalType" displayLabel="Fence Physical Type" modifier="None">
     <BaseClass>MiscellaneousPhysicalType</BaseClass>
@@ -1138,7 +926,7 @@
     <BaseClass>MiscellaneousPhysicalType</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="ControlBuildingPhysicalType" displayLabel="Control Building Physical Type" modifier="None">
-    <BaseClass>MiscellaneousPhysicalType</BaseClass>
+    <BaseClass>spatial:BuildingType</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="OilContainmentSystemPhysicalType" displayLabel="Oil Containment System Physical Type" modifier="None">
     <BaseClass>MiscellaneousPhysicalType</BaseClass>
@@ -1155,8 +943,8 @@
   <ECEntityClass typeName="TerrainPhysicalType" displayLabel="Terrain Physical Type" description="DTM Terrain" modifier="None">
     <BaseClass>MiscellaneousPhysicalType</BaseClass>
   </ECEntityClass>
-  <ECEntityClass typeName="Miscellaneous" displayLabel="Miscellaneous" modifier="None">
-    <BaseClass>Substation</BaseClass>
+  <ECEntityClass typeName="Miscellaneous" displayLabel="Miscellaneous" description="A Miscellaneous represents a miscellaneous substation element (fence, gate, oil containment, safety barrier, etc.) when it is placed in a 3D PhysicalModel." modifier="Abstract">
+    <BaseClass>psrp:CommonPhysical</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="AnimalGuardPhysicalType" displayLabel="Animal Guard Physical Type" modifier="None">
     <BaseClass>PhysicalSafetyBarrierPhysicalType</BaseClass>
@@ -1174,7 +962,7 @@
     <BaseClass>Miscellaneous</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="ControlBuilding" displayLabel="Control Building" modifier="None">
-    <BaseClass>Miscellaneous</BaseClass>
+    <BaseClass>spatial:Building</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="OilContainmentSystem" displayLabel="Oil Containment System" modifier="None">
     <BaseClass>Miscellaneous</BaseClass>
@@ -1368,128 +1156,32 @@
   <ECEntityClass typeName="StructureFoundationAssembly" displayLabel="Structure Foundation Assembly" modifier="None">
     <BaseClass>psrp:Foundation</BaseClass>
   </ECEntityClass>
-  <ECEntityClass typeName="LVSwitchAssembly" displayLabel="LV Switches Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="AudioVisualDeviceAssembly" displayLabel="Audio Visual Device Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CommunicationDeviceAssembly" displayLabel="Communication Device Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ElectricPanelAssembly" displayLabel="Electric Panel Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="LVBatteryAssembly" displayLabel="Low Voltage Battery Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConditionerDeviceAssembly" displayLabel="Conditioner Device Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ElectricLoadTimeControlAssembly" displayLabel="Electric Load Time Control Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PowerOutletAssembly" displayLabel="Outlet Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="FanAssembly" displayLabel="Fan Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="LightingFixtureAssembly" displayLabel="Lighting Fixture Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PowerBatteryAssembly" displayLabel="Power Battery Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CoverAssembly" displayLabel="Cover Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CabinetAssembly" displayLabel="Cabinet Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="GasketAssembly" displayLabel="Gasket Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="SecondaryCutOutAssembly" displayLabel="Secondary Cut Out Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PanelboardAssemblyAssembly" displayLabel="Panel Board Assembly Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PullBoxAssembly" displayLabel="Pull Box Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="JunctionBoxAssembly" displayLabel="Junction Box Assembly" description="A point where one or more conducting equipments are connected with zero resistance." modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="OutletBodyAssembly" displayLabel="Outlet Body Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="SolarDeviceAssembly" displayLabel="Solar Device Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrenchAssembly" displayLabel="Cable Trench Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="DuctbankAssembly" displayLabel="Duct bank Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrayAssembly" displayLabel="Cable Tray Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableLadderAssembly" displayLabel="Cable Ladder Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableLadderFittingAssembly" displayLabel="Cable Ladder Fitting Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrayFittingAssembly" displayLabel="Cable Tray Fitting Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrayCoverAssembly" displayLabel="Cable Tray Cover Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="WirewayAssembly" displayLabel="Wireway Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConduitFittingAssembly" displayLabel="Conduit Fitting Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConduitAssembly" displayLabel="Conduit Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConduitSpacerAssembly" displayLabel="Conduit Spacer Assembly" description="Spacer used to hold conduits in position inside a duct bank." modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
   <ECEntityClass typeName="FenceAssembly" displayLabel="Fence Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
+    <BaseClass>Miscellaneous</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="GateAssembly" displayLabel="Gate Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ControlBuildingAssembly" displayLabel="Control Building Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
+    <BaseClass>Miscellaneous</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="OilContainmentSystemAssembly" displayLabel="Oil Containment System Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
+    <BaseClass>Miscellaneous</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="AnimalGuardAssembly" displayLabel="Animal Guard Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
+    <BaseClass>Miscellaneous</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="FireBarrierAssembly" displayLabel="Fire Barrier Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
+    <BaseClass>Miscellaneous</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="VehicleBarrierAssembly" displayLabel="Vehicle Barrier Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
+    <BaseClass>Miscellaneous</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="GeneralHardwareAssembly" displayLabel="General Hardware Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
+    <BaseClass>Miscellaneous</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="NameplateAssembly" displayLabel="Nameplate Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
+    <BaseClass>Miscellaneous</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="TerrainAssembly" displayLabel="Terrain Assembly" modifier="None">
-    <BaseClass>Substation</BaseClass>
+    <BaseClass>Miscellaneous</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="SwitchPhysicalAspect" displayLabel="Switch Physical Aspect" description="A generic device designed to close, or open, or both, one or more electric circuits.  All switches are two terminal devices including grounding switches. The ACDCTerminal.connected at the two sides of the switch shall not be considered for assessing switch connectivity, i.e. only Switch.open, .normalOpen and .locked are relevant." modifier="None">
     <BaseClass>EquipmentPhysicalAspect</BaseClass>
@@ -1889,110 +1581,8 @@
   <ECEntityClass typeName="SwitchOperatorPlatformPhysicalAspect" displayLabel="Switch Operator Platform Physical Aspect" modifier="None">
     <BaseClass>PlatformPhysicalAspect</BaseClass>
   </ECEntityClass>
-  <ECEntityClass typeName="ElectricalBuildingPhysicalAspect" displayLabel="Electrical Building Physical Aspect" modifier="None">
-    <BaseClass>SubstationPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="LVSwitchPhysicalAspect" displayLabel="LV Switches Physical Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="AudioVisualDevicePhysicalAspect" displayLabel="Audio Visual Device Physical Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CommunicationDevicePhysicalAspect" displayLabel="Communication Device Physical Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ElectricPanelPhysicalAspect" displayLabel="Electric Panel Physical Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="LVBatteryPhysicalAspect" displayLabel="Low Voltage Battery Physical Aspect" description="A device in which electrical energy is stored and from which energy may be progressively released." modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConditionerDevicePhysicalAspect" displayLabel="Conditioner Device Physical Aspect" description="used to remove unwanted matter from an electric or electronic signal" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ElectricLoadTimeControlPhysicalAspect" displayLabel="Electric Load Time Control Physical Aspect" description="A device that applies control to the provision or flow of electrical energy over time " modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PowerOutletPhysicalAspect" displayLabel="Outlet Physical Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="FanPhysicalAspect" displayLabel="Fan Physical Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="LightingFixturePhysicalAspect" displayLabel="Lighting Fixture Physical Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PowerBatteryPhysicalAspect" displayLabel="Power Battery Physical Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="EnclosurePhysicalAspect" displayLabel="Enclosure Physical Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="SolarDevicePhysicalAspect" displayLabel="Solar Device Physical Aspect" modifier="None">
-    <BaseClass>ElectricalBuildingPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="RacewayPhysicalAspect" displayLabel="Raceway Physical Aspect" modifier="None">
-    <BaseClass>SubstationPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CoverPhysicalAspect" displayLabel="Cover Physical Aspect" modifier="None">
-    <BaseClass>EnclosurePhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CabinetPhysicalAspect" displayLabel="Cabinet Physical Aspect" modifier="None">
-    <BaseClass>EnclosurePhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="GasketPhysicalAspect" displayLabel="Gasket Physical Aspect" modifier="None">
-    <BaseClass>EnclosurePhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="SecondaryCutOutPhysicalAspect" displayLabel="Secondary Cut Out Physical Aspect" modifier="None">
-    <BaseClass>EnclosurePhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PanelboardAssemblyPhysicalAspect" displayLabel="Panel Board Assembly Physical Aspect" modifier="None">
-    <BaseClass>EnclosurePhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="PullBoxPhysicalAspect" displayLabel="Pull Box Physical Aspect" modifier="None">
-    <BaseClass>EnclosurePhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="JunctionBoxPhysicalAspect" displayLabel="Junction Box Physical Aspect" description="A point where one or more conducting equipments are connected with zero resistance." modifier="None">
-    <BaseClass>EnclosurePhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="OutletBodyPhysicalAspect" displayLabel="Outlet Body Physical Aspect" modifier="None">
-    <BaseClass>EnclosurePhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrenchPhysicalAspect" displayLabel="Cable Trench Physical Aspect" modifier="None">
-    <BaseClass>RacewayPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="DuctbankPhysicalAspect" displayLabel="Duct bank Physical Aspect" modifier="None">
-    <BaseClass>RacewayPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrayPhysicalAspect" displayLabel="Cable Tray Physical Aspect" modifier="None">
-    <BaseClass>RacewayPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableLadderPhysicalAspect" displayLabel="Cable Ladder Physical Aspect" modifier="None">
-    <BaseClass>RacewayPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableLadderFittingPhysicalAspect" displayLabel="Cable Ladder Fitting Physical Aspect" modifier="None">
-    <BaseClass>RacewayPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrayFittingPhysicalAspect" displayLabel="Cable Tray Fitting Physical Aspect" modifier="None">
-    <BaseClass>RacewayPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="CableTrayCoverPhysicalAspect" displayLabel="Cable Tray Cover Physical Aspect" modifier="None">
-    <BaseClass>RacewayPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="WirewayPhysicalAspect" displayLabel="Wireway Physical Aspect" modifier="None">
-    <BaseClass>RacewayPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConduitFittingPhysicalAspect" displayLabel="Conduit Fitting Physical Aspect" modifier="None">
-    <BaseClass>RacewayPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConduitPhysicalAspect" displayLabel="Conduit Physical Aspect" modifier="None">
-    <BaseClass>RacewayPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="ConduitSpacerPhysicalAspect" displayLabel="Conduit Spacer Physical Aspect" description="Spacer used to hold conduits in position inside a duct bank." modifier="None">
-    <BaseClass>RacewayPhysicalAspect</BaseClass>
-  </ECEntityClass>
-  <ECEntityClass typeName="MiscellaneousPhysicalAspect" displayLabel="Miscellaneous Physical Aspect" modifier="None">
-    <BaseClass>SubstationPhysicalAspect</BaseClass>
+  <ECEntityClass typeName="MiscellaneousPhysicalAspect" displayLabel="Miscellaneous Physical Aspect" description="Contains properties of an Aspect." modifier="None">
+    <BaseClass>psrp:CommonAspect</BaseClass>
   </ECEntityClass>
   <ECEntityClass typeName="FencePhysicalAspect" displayLabel="Fence Physical Aspect" modifier="None">
     <BaseClass>MiscellaneousPhysicalAspect</BaseClass>
