@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ==================================================================================
+|  * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
+|  * See LICENSE.md in the project root for license terms and full copyright notice.
+======================================================================================= -->
+<ECSchema xmlns="http://www.bentley.com/schemas/Bentley.ECXML.3.2" schemaName="RacewayFunctional" version="01.00.00" alias="rwfunc" displayLabel="Raceway Functional" description="This schema contains functional classes used for Raceway Design (cable trenches, duct banks, cable trays, conduits, etc.).">
+  <ECSchemaReference name="BisCore" version="01.00.25" alias="bis" />
+  <ECSchemaReference name="Functional" version="01.00.04" alias="func" />
+  <ECSchemaReference name="PowerSystemResourcesFunctional" version="03.00.00" alias="psrf" />
+  <ECSchemaReference name="RacewayPhysical" version="01.00.00" alias="rwphy" />
+  <ECSchemaReference name="CoreCustomAttributes" version="01.00.04" alias="CoreCA" />
+  <ECSchemaReference name="BisCustomAttributes" version="01.00.00" alias="bisCA" />
+  <ECCustomAttributes>
+    <ProductionStatus xmlns="CoreCustomAttributes.01.00.04">
+      <SupportedUse>NotForProduction</SupportedUse>
+    </ProductionStatus>
+    <SchemaLayerInfo xmlns="BisCustomAttributes.01.00.00">
+      <Value>Application</Value>
+    </SchemaLayerInfo>
+  </ECCustomAttributes>
+  <ECEntityClass typeName="RacewayFunctional" displayLabel="Raceway" modifier="Abstract">
+    <BaseClass>psrf:CommonFunctional</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="RacewayFunctionalType" displayLabel="Raceway Functional Type" description="A catalog functional type for raceways: the properties shared by every instance of a raceway model or variant, used by both its 2D symbols and its 3D physical types. Per-placement values stay on the functional element. Lives in a DefinitionModel." modifier="None">
+    <BaseClass>psrf:CommonFunctionalType</BaseClass>
+  </ECEntityClass>
+  <ECRelationshipClass typeName="RacewayFunctionalIsOfType" strength="referencing" strengthDirection="Forward" modifier="None" description="Associates RacewayFunctional instances with their corresponding RacewayFunctionalType.">
+    <BaseClass>func:FunctionalElementIsOfType</BaseClass>
+    <Source multiplicity="(0..*)" roleLabel="is of" polymorphic="true">
+      <Class class="RacewayFunctional"/>
+    </Source>
+    <Target multiplicity="(0..1)" roleLabel="classifies" polymorphic="true">
+      <Class class="RacewayFunctionalType"/>
+    </Target>
+  </ECRelationshipClass>
+  <ECRelationshipClass typeName="RacewayPhysicalTypeFulfillsFunctionalType" strength="referencing" strengthDirection="Forward" modifier="None" description="Links a RacewayPhysicalType to the RacewayFunctionalType it fulfills. Many physical types can fulfill one functional type; a physical type fulfills at most one.">
+    <BaseClass>psrf:CommonPhysicalTypeFulfillsFunctionalType</BaseClass>
+    <Source multiplicity="(0..*)" roleLabel="fulfills" polymorphic="true">
+      <Class class="rwphy:RacewayPhysicalType"/>
+    </Source>
+    <Target multiplicity="(0..1)" roleLabel="is fulfilled by" polymorphic="true">
+      <Class class="RacewayFunctionalType"/>
+    </Target>
+  </ECRelationshipClass>
+  <ECEntityClass typeName="RacewayFunctionalAspect" displayLabel="Raceway Functional Aspect" description="Contains properties of an FunctionalAspect." modifier="None">
+    <BaseClass>psrf:CommonFunctionalAspect</BaseClass>
+    <ECProperty propertyName="SubstationName" displayLabel="Substation Name"   typeName="string" />
+    <ECProperty propertyName="SubstationIdentifier" displayLabel="Substation Identifier"   typeName="string" />
+  </ECEntityClass>
+  <ECRelationshipClass typeName="RacewayFunctionalOwnsRacewayFunctionalAspect" strength="embedding" modifier="None">
+    <BaseClass>bis:ElementOwnsUniqueAspect</BaseClass>
+    <!-- @see ElementUniqueAspect.Element ECNavigationProperty -->
+    <Source multiplicity="(1..1)" roleLabel="owns" polymorphic="true">
+      <Class class="RacewayFunctional"/>
+    </Source>
+    <Target multiplicity="(0..*)" roleLabel="is owned by" polymorphic="true">
+      <!-- Note: multiplicity=(0..*) is correct. While an Element can only have 1 unique aspect per aspect class, it can have N unique aspects total. -->
+      <Class class="RacewayFunctionalAspect"/>
+    </Target>
+  </ECRelationshipClass>
+  <ECEntityClass typeName="CableTrenchFunctional" displayLabel="Cable Trench" modifier="None">
+    <BaseClass>RacewayFunctional</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="DuctbankFunctional" displayLabel="Duct bank" modifier="None">
+    <BaseClass>RacewayFunctional</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrayFunctional" displayLabel="Cable Tray" modifier="None">
+    <BaseClass>RacewayFunctional</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableLadderFunctional" displayLabel="Cable Ladder" modifier="None">
+    <BaseClass>RacewayFunctional</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableLadderFittingFunctional" displayLabel="Cable Ladder Fitting" modifier="None">
+    <BaseClass>RacewayFunctional</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrayFittingFunctional" displayLabel="Cable Tray Fitting" modifier="None">
+    <BaseClass>RacewayFunctional</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrayCoverFunctional" displayLabel="Cable Tray Cover" modifier="None">
+    <BaseClass>RacewayFunctional</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="WirewayFunctional" displayLabel="Wireway" modifier="None">
+    <BaseClass>RacewayFunctional</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="ConduitFittingFunctional" displayLabel="Conduit Fitting" modifier="None">
+    <BaseClass>RacewayFunctional</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="ConduitFunctional" displayLabel="Conduit" modifier="None">
+    <BaseClass>RacewayFunctional</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="ConduitSpacerFunctional" displayLabel="Conduit Spacer" description="Spacer used to hold conduits in position inside a duct bank." modifier="None">
+    <BaseClass>RacewayFunctional</BaseClass>
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrenchFunctionalAspect" displayLabel="Cable Trench Functional Aspect" modifier="None">
+    <BaseClass>RacewayFunctionalAspect</BaseClass>
+    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
+  </ECEntityClass>
+  <ECEntityClass typeName="DuctbankFunctionalAspect" displayLabel="Duct bank Functional Aspect" modifier="None">
+    <BaseClass>RacewayFunctionalAspect</BaseClass>
+    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrayFunctionalAspect" displayLabel="Cable Tray Functional Aspect" modifier="None">
+    <BaseClass>RacewayFunctionalAspect</BaseClass>
+    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
+    <ECProperty propertyName="PercentFill" displayLabel="Percent Filled"   typeName="string" />
+    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
+  </ECEntityClass>
+  <ECEntityClass typeName="CableLadderFunctionalAspect" displayLabel="Cable Ladder Functional Aspect" modifier="None">
+    <BaseClass>RacewayFunctionalAspect</BaseClass>
+    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
+    <ECProperty propertyName="PercentFill" displayLabel="Percent Filled"   typeName="string" />
+    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
+  </ECEntityClass>
+  <ECEntityClass typeName="CableLadderFittingFunctionalAspect" displayLabel="Cable Ladder Fitting Functional Aspect" modifier="None">
+    <BaseClass>RacewayFunctionalAspect</BaseClass>
+    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
+    <ECProperty propertyName="PercentFill" displayLabel="Percent Filled"   typeName="string" />
+    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrayFittingFunctionalAspect" displayLabel="Cable Tray Fitting Functional Aspect" modifier="None">
+    <BaseClass>RacewayFunctionalAspect</BaseClass>
+    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
+    <ECProperty propertyName="PercentFill" displayLabel="Percent Filled"   typeName="string" />
+    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
+  </ECEntityClass>
+  <ECEntityClass typeName="CableTrayCoverFunctionalAspect" displayLabel="Cable Tray Cover Functional Aspect" modifier="None">
+    <BaseClass>RacewayFunctionalAspect</BaseClass>
+    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
+    <ECProperty propertyName="PercentFill" displayLabel="Percent Filled"   typeName="string" />
+  </ECEntityClass>
+  <ECEntityClass typeName="WirewayFunctionalAspect" displayLabel="Wireway Functional Aspect" modifier="None">
+    <BaseClass>RacewayFunctionalAspect</BaseClass>
+    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
+    <ECProperty propertyName="PercentFill" displayLabel="Percent Filled"   typeName="string" />
+    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
+  </ECEntityClass>
+  <ECEntityClass typeName="ConduitFittingFunctionalAspect" displayLabel="Conduit Fitting Functional Aspect" modifier="None">
+    <BaseClass>RacewayFunctionalAspect</BaseClass>
+    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
+    <ECProperty propertyName="PercentFill" displayLabel="Percent Filled"   typeName="string" />
+    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
+  </ECEntityClass>
+  <ECEntityClass typeName="ConduitFunctionalAspect" displayLabel="Conduit Functional Aspect" modifier="None">
+    <BaseClass>RacewayFunctionalAspect</BaseClass>
+    <ECProperty propertyName="YearOfManufacture" displayLabel="Year Of Manufacture"   typeName="dateTime" />
+    <ECProperty propertyName="PercentFill" displayLabel="Percent Filled"   typeName="string" />
+    <ECProperty propertyName="NumberOfCables" displayLabel="Number Of Cables"   typeName="string" />
+  </ECEntityClass>
+  <ECEntityClass typeName="ConduitSpacerFunctionalAspect" displayLabel="Conduit Spacer Functional Aspect" description="Spacer used to hold conduits in position inside a duct bank." modifier="None">
+    <BaseClass>RacewayFunctionalAspect</BaseClass>
+  </ECEntityClass>
+</ECSchema>
