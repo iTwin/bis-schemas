@@ -78,6 +78,13 @@
         <ECEnumerator value="2" name="Application" displayLabel="Application"/>
         <ECEnumerator value="3" name="User" displayLabel="User"/>
     </ECEnumeration>
+    
+    <ECEnumeration typeName="CategoryDispositionRank" backingTypeName="int" isStrict="true">
+        <ECEnumerator value="0" name="System" displayLabel="System"/>
+        <ECEnumerator value="1" name="Domain" displayLabel="Domain"/>
+        <ECEnumerator value="2" name="Application" displayLabel="Application"/>
+        <ECEnumerator value="3" name="User" displayLabel="User"/>
+    </ECEnumeration>
 
     <ECCustomAttributeClass typeName="AutoHandledProperty" description="Applied to an element's property to indicate that select, update, and insert of the property's value are handled automatically by the platform." appliesTo="AnyProperty">
         <ECProperty propertyName="StatementTypes" typeName="AutoHandledPropertyStatementType" description="Indicates the statement types that are relevant for a particular auto-handled property." />
@@ -2293,6 +2300,35 @@
         </Source>
         <Target multiplicity="(0..*)" roleLabel="is serviced by" polymorphic="true">
             <Class class="SpatialElement"/>
+        </Target>
+    </ECRelationshipClass>
+
+    <ECEntityClass typeName="CategoryDisposition" modifier="Sealed" displayLabel="Disposition" description="A bis:DefinitionElement that advertises the disposition of GeometricElements in associated Categories in light of the design work being modeled in a BIS repository.">
+        <BaseClass>DefinitionElement</BaseClass>
+        <ECProperty propertyName="Rank" typeName="CategoryDispositionRank" description="The Rank of a Disposition indicates how it was created, who is aware of it and where it can be used.">
+            <ECCustomAttributes>
+                <HiddenProperty xmlns="CoreCustomAttributes.01.00.03"/>
+            </ECCustomAttributes>
+        </ECProperty>
+    </ECEntityClass>
+
+    <ECRelationshipClass typeName="ElementsDispositionDescribesCategories" strength="referencing" modifier="None" displayLabel="Disposition Describes Categories" description="A relationship used to indicate that a CategoryDisposition gives an account of the disposition encoded in one or more Categories.">
+        <BaseClass>ElementRefersToElements</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="describes" polymorphic="false">
+            <Class class="CategoryDisposition"/>
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is described by" polymorphic="true">
+            <Class class="Category"/>
+        </Target>
+    </ECRelationshipClass>
+
+    <ECRelationshipClass typeName="ElementsDispositionGeneralizesDispositions" strength="referencing" modifier="None" displayLabel="Disposition Generalizes Dispositions" description="A relationship used to indicate that one CategoryDisposition emboddies a broader generalization of other more specific CategoryDispositions.">
+        <BaseClass>ElementOwnsChildElements</BaseClass>
+        <Source multiplicity="(0..1)" roleLabel="generalizes" polymorphic="false">
+            <Class class="CategoryDisposition"/>
+        </Source>
+        <Target multiplicity="(0..*)" roleLabel="is generalized by" polymorphic="false">
+            <Class class="CategoryDisposition"/>
         </Target>
     </ECRelationshipClass>
 
